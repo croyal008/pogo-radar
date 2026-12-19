@@ -1,0 +1,398 @@
+// PoGo Radar: Pokémon GO events at a glance.
+"use strict";
+{
+  const CATS = [
+    { id: "event", label: "Events" },
+    { id: "raids", label: "Raids" },
+    { id: "cd", label: "Community Day" },
+    { id: "spotlight", label: "Spotlight Hour" },
+    { id: "max", label: "Max Battles" },
+    { id: "research", label: "Research" },
+    { id: "pass", label: "GO Pass" },
+    { id: "battle", label: "GO Battle League" },
+    { id: "season", label: "Season" },
+  ];
+  const DEFAULT_HIDDEN = ["battle", "season"];
+  // Which bonuses matter most, for the short list on each card
+  const BONUS_ORDER = ["stardust", "xp", "candy", "xl", "shiny", "egg", "spawn", "trade", "raid", "incense", "lure", "max", "buddy", "research", "other"];
+
+  const $ = (s, el = document) => el.querySelector(s);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const safeUrl = (u) => (/^https:\/\//i.test(u || "") ? u : "");
+
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem("pogo." + k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } },
+    set(k, v) { try { localStorage.setItem("pogo." + k, JSON.stringify(v)); } catch (_) {} },
+  };
+
+  const state = {
+    events: [],
+    updated: null,
+    filter: store.get("filter", "all"),
+    hidden: store.get("hidden", DEFAULT_HIDDEN),
+    showEnded: store.get("showEnded", false),
+    open: new Set(),
+  };
+
+  if (store.get("size", "normal") === "large") document.documentElement.classList.add("large");
+
+  // ---------- time ----------
+  // Leek Duck gives "local time" events without a zone (they happen at that clock time
+  // wherever you are) and global events with a zone. Both parse correctly with Date.
+  function parseT(s) {
+    if (!s) return null;
+    const t = new Date(s);
+    return isNaN(t) ? null : t;
+  }
+  const fmtDay = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" });
+  const fmtDayYear = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+  const fmtTimeFull = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+  const fmtHour = new Intl.DateTimeFormat(undefined, { hour: "numeric" });
+  // "10 AM" on the hour, "11:59 PM" otherwise
+  const fmtTime = { format: (d) => (d.getMinutes() ? fmtTimeFull : fmtHour).format(d) };
+  const fmtMonth = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
+
+  function day(d) { return (d.getFullYear() === new Date().getFullYear() ? fmtDay : fmtDayYear).format(d); }
+  function sameDay(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
+  function startOfDay(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+
+  function span(ms) {
+    const m = Math.max(1, Math.round(ms / 60000));
+    if (m < 60) return `${m}m`;
+    const h = Math.floor(m / 60), mm = m % 60;
+    if (h < 24) return mm ? `${h}h ${mm}m` : `${h}h`;
+    const d = Math.floor(h / 24), hh = h % 24;
+    return hh ? `${d}d ${hh}h` : `${d}d`;
+  }
+  function duration(ms) {
+    const h = ms / 3600e3;
+    if (h < 1) return `${Math.round(ms / 60000)} min`;
+    if (h < 23.5) { const r = Math.round(h * 2) / 2; return `${r} ${r === 1 ? "hour" : "hours"}`; }
+    const d = Math.round(h / 24);
+    return `${d} ${d === 1 ? "day" : "days"}`;
+  }
+
+  function timing(ev, now = new Date()) {
+    const s = parseT(ev.start), e = parseT(ev.end) || s;
+    if (!s) return { phase: "unknown", s, e };
+    const phase = now < s ? "soon" : now <= e ? "live" : "ended";
+    return { phase, s, e };
+  }
+
+  function whenHTML(ev) {
+    const { phase, s, e } = timing(ev);
+    if (!s) return `<div class="when"><div class="when-dates">Time not announced yet</div></div>`;
+    const now = new Date();
+    let status;
+    if (phase === "live") status = `<span class="status live"><span class="pulse"></span>Live · ${ev.endLabel ? "claim" : "ends"} in ${span(e - now)}</span>`;
+    else if (phase === "soon") status = `<span class="status soon">Starts in ${span(s - now)}</span>`;
+    else status = `<span class="status ended">Ended</span>`;
+    const dates = sameDay(s, e)
+      ? `${esc(day(s))} · ${esc(fmtTime.format(s))} – ${esc(fmtTime.format(e))}`
+      : `${esc(day(s))}, ${esc(fmtTime.format(s))}<span class="arrow">→</span>${ev.endLabel ? esc(ev.endLabel) + " " : ""}${esc(day(e))}, ${esc(fmtTime.format(e))}`;
+    const zone = ev.localTime ? "Local time" : "Same moment worldwide · shown in your time";
+    const pct = phase === "live" ? Math.min(100, Math.max(2, ((now - s) / (e - s || 1)) * 100)) : 0;
+    return `<div class="when">
+      <div class="when-status">${status}<span class="dur">${esc(duration(e - s))}</span></div>
+      <div class="when-dates">${dates}</div>
+      <div class="when-zone">${zone}</div>
+      ${phase === "live" ? `<div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div>` : ""}
+    </div>`;
+  }
+
+  // ---------- pieces ----------
+  const SPARK = `<svg class="sp" viewBox="0 0 24 24" aria-label="Can be Shiny"><path fill="currentColor" d="M12 1.5l2.4 7.1 7.1 2.4-7.1 2.4L12 20.5l-2.4-7.1L2.5 11l7.1-2.4z"/></svg>`;
+  const SPARK_INLINE = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.5l2.4 7.1 7.1 2.4-7.1 2.4L12 20.5l-2.4-7.1L2.5 11l7.1-2.4z"/></svg>`;
+
+  function initials(name) {
+    const w = String(name || "?").replace(/^(Mega|Shadow|Dynamax|Gigantamax|Winter Attire|Holiday( Attire)?|Alolan|Galarian|Hisuian|Paldean)\s+/i, "").trim();
+    return esc(w.slice(0, 2));
+  }
+  function monHTML(p) {
+    const src = safeUrl(p.img);
+    return `<span class="mon" title="${esc(p.name)}${p.shiny ? " (can be Shiny)" : ""}">${
+      src ? `<img src="${esc(src)}" alt="${esc(p.name)}" loading="lazy" referrerpolicy="no-referrer" data-fb="${initials(p.name)}">` : `<span class="fallback">${initials(p.name)}</span>`
+    }${p.shiny ? SPARK : ""}</span>`;
+  }
+  function namedMons(list) {
+    return `<div class="named">${list.map((p) => `<div class="pm">${monHTML(p)}${esc(p.name)}</div>`).join("")}</div>`;
+  }
+
+  function shortBonuses(ev) {
+    const seen = new Set();
+    return (ev.bonuses || [])
+      .slice()
+      .sort((a, b) => BONUS_ORDER.indexOf(a.kind) - BONUS_ORDER.indexOf(b.kind))
+      .filter((b) => (seen.has(b.text) ? false : (seen.add(b.text), true)));
+  }
+  function shortText(t) {
+    // "1/2 Egg Hatch Distance when Eggs are placed in an Incubator during the event" -> first clause
+    let s = t.replace(/^GO Pass Deluxe:\s*/i, "Deluxe: ").replace(/\s+(when|during|from \w+day|for the duration).*$/i, "");
+    if (s.length > 40) s = s.slice(0, 38).replace(/\s+\S*$/, "") + "…";
+    return s;
+  }
+  function headlineMons(ev) {
+    if (ev.featured && ev.featured.length) return ev.featured;
+    const raids = (ev.raids || []).flatMap((r) => r.pokemon);
+    if (raids.length) return raids;
+    const eggs = (ev.eggs || []).flatMap((r) => r.pokemon);
+    if (eggs.length) return eggs;
+    return (ev.research && ev.research.encounters) || [];
+  }
+
+  function shinyLine(ev) {
+    const sh = ev.shiny;
+    if (!sh) return "";
+    const names = (sh.names || []).slice(0, 3).map(esc).join(", ") + ((sh.names || []).length > 3 ? ` +${sh.names.length - 3}` : "");
+    let main;
+    if (sh.debut) main = `<b>Shiny debut</b> ${names}`;
+    else if (names) main = `<b>Shiny</b> ${names}`;
+    else main = `<b>Shiny odds</b>`;
+    const odds = sh.odds ? `<span class="odds">· ${esc(sh.odds)}${sh.oddsNote ? ` (${esc(sh.oddsNote.toLowerCase())})` : ""}</span>` : "";
+    return `<div class="shinyline">${SPARK_INLINE}<span>${main} ${odds}</span></div>`;
+  }
+
+  function cardHTML(ev) {
+    const cat = CATS.find((c) => c.id === ev.category) ? ev.category : "event";
+    const bonuses = shortBonuses(ev);
+    const mons = headlineMons(ev);
+    const MAXB = 4, MAXM = 9;
+    const bonusRow = bonuses.length
+      ? `<div class="bonuses">${bonuses.slice(0, MAXB).map((b) => `<span class="bonus"><span class="k k-${esc(b.kind)}"></span>${esc(shortText(b.text))}</span>`).join("")}${bonuses.length > MAXB ? `<span class="more">+${bonuses.length - MAXB} more</span>` : ""}</div>`
+      : "";
+    const monRow = mons.length
+      ? `<div class="mons">${mons.slice(0, MAXM).map(monHTML).join("")}${mons.length > MAXM ? `<span class="more">+${mons.length - MAXM}</span>` : ""}</div>`
+      : "";
+    const shiny = shinyLine(ev);
+    const sparse = [bonusRow, monRow, shiny].filter(Boolean).length < 2;
+    const img = safeUrl(ev.image);
+    const open = state.open.has(ev.id);
+    return `<article class="card c-${cat}${open ? " open" : ""}" data-id="${esc(ev.id)}">
+      <button class="card-main" aria-expanded="${open}">
+        <div class="card-top">
+          ${img ? `<img class="thumb" src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="thumb"></span>`}
+          <div class="title-wrap">
+            <div class="tagline"><span class="tag">${esc(ev.heading || "Event")}</span>${ev.ticket ? `<span class="ticket">Ticket</span>` : ""}</div>
+            <h3 class="name">${esc(ev.name)}</h3>
+          </div>
+          <svg class="chev" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg>
+        </div>
+        <div data-when>${whenHTML(ev)}</div>
+        <div class="hl">
+          ${bonusRow}${monRow}${shiny}
+          ${sparse && ev.summary ? `<p class="summary">${esc(ev.summary)}</p>` : ""}
+        </div>
+      </button>
+      <div class="details">${open ? detailsHTML(ev) : ""}</div>
+    </article>`;
+  }
+
+  function detailsHTML(ev) {
+    const parts = [];
+    if (ev.summary) parts.push(`<div class="d-sec"><p class="d-text">${esc(ev.summary)}</p></div>`);
+    if (ev.segments && ev.segments.length) {
+      parts.push(`<div class="d-sec"><h4>Schedule</h4><div class="segments">${ev.segments.map((g) => {
+        const s = parseT(g.start), e = parseT(g.end);
+        return s ? `<div><b>${esc(g.label)}</b> · ${esc(day(s))}, ${esc(fmtTime.format(s))}${e ? ` – ${esc(fmtTime.format(e))}` : ""}</div>` : "";
+      }).join("")}</div></div>`);
+    }
+    if (ev.bonuses && ev.bonuses.length) {
+      const groups = [];
+      for (const b of ev.bonuses) {
+        let g = groups.find((x) => x.name === b.group);
+        if (!g) groups.push((g = { name: b.group, items: [] }));
+        g.items.push(b.text);
+      }
+      parts.push(`<div class="d-sec"><h4>Bonuses</h4>${groups.map((g) => `${g.name ? `<div class="d-sub">${esc(g.name)}</div>` : ""}<ul class="d-list">${g.items.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`).join("")}</div>`);
+    }
+    if (ev.spawnGroups && ev.spawnGroups.length) {
+      parts.push(`<div class="d-sec"><h4>Featured Pokémon</h4>${ev.spawnGroups.map((g) => `${g.title ? `<div class="d-sub">${esc(g.title)}</div>` : ""}${namedMons(g.pokemon)}`).join("")}</div>`);
+    }
+    if (ev.raids && ev.raids.length) {
+      parts.push(`<div class="d-sec"><h4>Raids</h4>${ev.raids.map((r) => `<div class="d-sub">${esc(r.tier)}</div>${namedMons(r.pokemon)}`).join("")}</div>`);
+    }
+    if (ev.eggs && ev.eggs.length) {
+      parts.push(`<div class="d-sec"><h4>Eggs</h4>${ev.eggs.map((r) => `<div class="d-sub">${esc(r.tier)}</div>${namedMons(r.pokemon)}`).join("")}</div>`);
+    }
+    if (ev.research) {
+      const r = ev.research;
+      const bits = [];
+      if (r.names && r.names.length) bits.push(`<ul class="d-list">${r.names.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`);
+      if (r.tasks) bits.push(`<p class="d-text">${r.tasks} Field Research ${r.tasks === 1 ? "task" : "tasks"} announced.</p>`);
+      if (r.encounters && r.encounters.length) bits.push(`<div class="d-sub">Encounters</div>${namedMons(r.encounters)}`);
+      if (bits.length) parts.push(`<div class="d-sec"><h4>Research</h4>${bits.join("")}</div>`);
+    }
+    if (ev.shiny) {
+      const sh = ev.shiny;
+      parts.push(`<div class="d-sec"><h4>Shiny</h4>${sh.headline ? `<div class="d-sub">${esc(sh.headline)}</div>` : ""}${sh.names && sh.names.length ? `<p class="d-text">${sh.names.map(esc).join(", ")}</p>` : ""}${sh.odds ? `<p class="d-text">Odds: <b>${esc(sh.odds)}</b>${sh.oddsNote ? ` · ${esc(sh.oddsNote)}` : ""} <span class="odds">(community estimate)</span></p>` : ""}</div>`);
+    }
+    const link = safeUrl(ev.link);
+    if (link) parts.push(`<a class="source" href="${esc(link)}" target="_blank" rel="noopener">Full details on Leek Duck ↗</a>`);
+    return parts.join("");
+  }
+
+  // ---------- list ----------
+  function visible() {
+    const now = new Date();
+    return state.events.filter((ev) => {
+      if (state.filter === "all") { if (state.hidden.includes(ev.category)) return false; }
+      else if (ev.category !== state.filter) return false;
+      const t = timing(ev, now);
+      if (t.phase === "ended") return state.showEnded && now - t.e < 24 * 3600e3;
+      return true;
+    });
+  }
+
+  function groupLabel(d, today) {
+    const diff = Math.round((startOfDay(d) - today) / 86400e3);
+    if (diff === 0) return "Today";
+    if (diff === 1) return "Tomorrow";
+    if (diff < 14) return fmtDay.format(d);
+    return fmtMonth.format(d);
+  }
+
+  function render() {
+    const list = $("#list");
+    const evs = visible();
+    if (!evs.length) {
+      list.innerHTML = `<p class="empty">${state.events.length ? "Nothing here right now." : "No events loaded yet."}</p>`;
+      return;
+    }
+    const now = new Date();
+    const today = startOfDay(now);
+    const live = [], ended = [], upcoming = new Map();
+    evs.sort((a, b) => (timing(a, now).s || 0) - (timing(b, now).s || 0));
+    for (const ev of evs) {
+      const t = timing(ev, now);
+      if (t.phase === "live") live.push(ev);
+      else if (t.phase === "ended") ended.push(ev);
+      else {
+        const key = groupLabel(t.s, today);
+        if (!upcoming.has(key)) upcoming.set(key, []);
+        upcoming.get(key).push(ev);
+      }
+    }
+    live.sort((a, b) => timing(a).e - timing(b).e);
+    let html = "";
+    if (live.length) html += `<h2 class="group-h"><span class="dot"></span>Live now <span class="count">· ${live.length}</span></h2>` + live.map(cardHTML).join("");
+    for (const [label, items] of upcoming) {
+      html += `<h2 class="group-h">${esc(label)}</h2>` + items.map(cardHTML).join("");
+    }
+    if (ended.length) html += `<h2 class="group-h">Just ended</h2>` + ended.map(cardHTML).join("");
+    list.innerHTML = html;
+  }
+
+  function renderChips() {
+    const present = new Set(state.events.map((e) => e.category));
+    const chips = [{ id: "all", label: "All" }].concat(CATS.filter((c) => present.has(c.id)));
+    if (!chips.some((c) => c.id === state.filter)) state.filter = "all";
+    $("#chips").innerHTML = chips.map((c) => `<button class="chip" data-f="${c.id}" aria-pressed="${state.filter === c.id}">${esc(c.label)}</button>`).join("");
+  }
+
+  function renderUpdated() {
+    if (!state.updated) return;
+    const ago = Date.now() - new Date(state.updated);
+    $("#updated").textContent = `Updated ${ago < 90e3 ? "just now" : span(ago) + " ago"}`;
+  }
+
+  // Keep countdowns fresh without redrawing the whole list
+  function tick() {
+    let regroup = false;
+    for (const card of document.querySelectorAll(".card")) {
+      const ev = state.events.find((e) => e.id === card.dataset.id);
+      if (!ev) continue;
+      const box = card.querySelector("[data-when]");
+      const before = box.querySelector(".status")?.className;
+      box.innerHTML = whenHTML(ev);
+      if (before && before !== box.querySelector(".status")?.className) regroup = true;
+    }
+    if (regroup) render();
+    renderUpdated();
+  }
+
+  // ---------- events ----------
+  $("#chips").addEventListener("click", (e) => {
+    const b = e.target.closest(".chip");
+    if (!b) return;
+    state.filter = b.dataset.f;
+    store.set("filter", state.filter);
+    renderChips();
+    render();
+    window.scrollTo({ top: 0 });
+  });
+
+  $("#list").addEventListener("click", (e) => {
+    const btn = e.target.closest(".card-main");
+    if (!btn) return;
+    const card = btn.closest(".card");
+    const id = card.dataset.id;
+    const ev = state.events.find((x) => x.id === id);
+    const open = !state.open.has(id);
+    open ? state.open.add(id) : state.open.delete(id);
+    card.classList.toggle("open", open);
+    btn.setAttribute("aria-expanded", String(open));
+    card.querySelector(".details").innerHTML = open && ev ? detailsHTML(ev) : "";
+  });
+
+  // Broken sprite: show the Pokémon's initials instead
+  document.addEventListener("error", (e) => {
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement)) return;
+    if (img.classList.contains("thumb")) { img.removeAttribute("src"); img.style.visibility = "hidden"; return; }
+    if (img.dataset.fb != null) {
+      const s = document.createElement("span");
+      s.className = "fallback";
+      s.textContent = img.dataset.fb;
+      img.replaceWith(s);
+    }
+  }, true);
+
+  // Settings
+  const dlg = $("#settings");
+  $("#open-settings").addEventListener("click", () => {
+    $("#cat-toggles").innerHTML = CATS.map((c) => `<label class="toggle"><input type="checkbox" data-cat="${c.id}" ${state.hidden.includes(c.id) ? "" : "checked"}> ${esc(c.label)}</label>`).join("");
+    for (const r of dlg.querySelectorAll('input[name="size"]')) r.checked = r.value === store.get("size", "normal");
+    $("#show-ended").checked = state.showEnded;
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+  });
+  dlg.addEventListener("change", (e) => {
+    const t = e.target;
+    if (t.dataset.cat) {
+      state.hidden = CATS.map((c) => c.id).filter((id) => {
+        const box = dlg.querySelector(`input[data-cat="${id}"]`);
+        return box && !box.checked;
+      });
+      store.set("hidden", state.hidden);
+    } else if (t.name === "size") {
+      store.set("size", t.value);
+      document.documentElement.classList.toggle("large", t.value === "large");
+    } else if (t.id === "show-ended") {
+      state.showEnded = t.checked;
+      store.set("showEnded", state.showEnded);
+    }
+    render();
+  });
+  dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+
+  // ---------- load ----------
+  async function load() {
+    try {
+      const res = await fetch("data/events.json", { cache: "no-cache" });
+      if (!res.ok) throw new Error(res.status);
+      const data = await res.json();
+      state.events = data.events || [];
+      state.updated = data.updated;
+      renderChips();
+      render();
+      renderUpdated();
+    } catch (err) {
+      if (!state.events.length) $("#list").innerHTML = `<p class="empty">Couldn’t load events. Pull down or reopen the app to try again.</p>`;
+      $("#updated").textContent = "Offline";
+    }
+  }
+
+  load();
+  setInterval(tick, 30000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+}

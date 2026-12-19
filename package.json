@@ -1,0 +1,12 @@
+{
+  "name": "pogo-radar",
+  "private": true,
+  "description": "Pokémon GO events at a glance, built from Leek Duck.",
+  "scripts": {
+    "build": "node scripts/build_events.js",
+    "test": "node tests/test_extract.js"
+  },
+  "dependencies": {
+    "linkedom": "^0.18.0"
+  }
+}

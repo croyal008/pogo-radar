@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>PoGo Radar</title>
+  <meta name="description" content="Pokémon GO events at a glance: times, bonuses, Pokémon and Shiny odds.">
+  <meta name="theme-color" content="#f3f5f9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1420" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="PoGo Radar">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="top-row">
+      <div>
+        <h1>Events</h1>
+        <p id="updated" class="updated">Loading…</p>
+      </div>
+      <button id="open-settings" class="icon-btn" aria-label="Settings">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4L10.6 6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.7h4l.4-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
+      </button>
+    </div>
+    <nav id="chips" class="chips" aria-label="Event types"></nav>
+  </header>
+
+  <main id="list" aria-live="polite"></main>
+
+  <footer class="foot">
+    Event info from <a href="https://leekduck.com/events/" target="_blank" rel="noopener">Leek Duck</a>.
+    Shiny odds are community estimates.
+  </footer>
+
+  <dialog id="settings" class="sheet">
+    <form method="dialog">
+      <div class="sheet-head">
+        <h2>Settings</h2>
+        <button class="done" value="done">Done</button>
+      </div>
+      <h3>Show in “All”</h3>
+      <div id="cat-toggles" class="toggles"></div>
+      <h3>Text size</h3>
+      <div class="seg" role="radiogroup" aria-label="Text size">
+        <label><input type="radio" name="size" value="normal"> Normal</label>
+        <label><input type="radio" name="size" value="large"> Large</label>
+      </div>
+      <h3>Past events</h3>
+      <label class="toggle"><input type="checkbox" id="show-ended"> Show events that just ended</label>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
