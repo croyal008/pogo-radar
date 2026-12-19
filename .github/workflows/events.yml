@@ -36,6 +36,10 @@ jobs:
       - name: Read Leek Duck
         run: npm run build
 
+      - name: Read raid bosses and Rocket lineups
+        continue-on-error: true
+        run: node scripts/build_extras.js
+
       - name: Update Pokémon data for Rankings
         continue-on-error: true
         run: node scripts/build_pokemon.js

@@ -64,17 +64,24 @@
     return Math.max(10, Math.floor(((p.atk + 15) * Math.sqrt(p.def + 15) * Math.sqrt(p.sta + 15) * c * c) / 10));
   }
 
-  function hit(power, atk, mult) {
-    return Math.floor(0.5 * power * (atk / BOSS_DEF) * mult) + 1;
+  function hit(power, atk, mult, def = BOSS_DEF) {
+    return Math.floor(0.5 * power * (atk / def) * mult) + 1;
   }
 
   // One fast + charged move pair. Returns DPS, TDO and the combined rating.
-  function moveset(p, st, fm, cm, extra = 1) {
-    const fStab = p.types.includes(fm.type) ? 1.2 : 1;
-    const cStab = p.types.includes(cm.type) ? 1.2 : 1;
-    const y = Y_NUM / st.def;
+  // ctx (optional) describes a specific boss: { def, types, y(defenderTypes) }
+  function moveset(p, st, fm, cm, extra = 1, ctx = null) {
+    let fStab = p.types.includes(fm.type) ? 1.2 : 1;
+    let cStab = p.types.includes(cm.type) ? 1.2 : 1;
+    let y = Y_NUM / st.def;
+    const def = ctx ? ctx.def : BOSS_DEF;
+    if (ctx) {
+      fStab *= effectiveness(fm.type, ctx.types);
+      cStab *= effectiveness(cm.type, ctx.types);
+      y *= ctx.y(p.types);
+    }
     const FD = fm.dur / 1000, CD = cm.dur / 1000, CDWS = (cm.dws || 0) / 1000;
-    const FDmg = hit(fm.power, st.atk, fStab * extra), CDmg = hit(cm.power, st.atk, cStab * extra);
+    const FDmg = hit(fm.power, st.atk, fStab * extra, def), CDmg = hit(cm.power, st.atk, cStab * extra, def);
     const FE = fm.energy;
     let CE = cm.energy;
     const FDPS = FDmg / FD, FEPS = FE / FD, CDPS = CDmg / CD;
@@ -88,7 +95,7 @@
   }
 
   // Best movesets for one Pokémon (optionally only moves of one type)
-  function movesets(p, moves, { shadow = false, elite = true, type = null, level = 40 } = {}) {
+  function movesets(p, moves, { shadow = false, elite = true, type = null, level = 40, ctx = null } = {}) {
     const st = stats(p, { level, shadow });
     const extra = p.mega ? 1.1 : 1;
     const fms = p.fm.concat(elite ? p.efm || [] : []);
@@ -100,7 +107,7 @@
       for (const c of cms) {
         const cm = moves.charged[c];
         if (!cm || !cm.dur || (type && cm.type !== type)) continue;
-        const r = moveset(p, st, fm, cm, extra);
+        const r = moveset(p, st, fm, cm, extra, ctx);
         if (!(r.rating > 0) || !isFinite(r.rating)) continue;
         out.push(Object.assign(r, { fm: f, cm: c, fmElite: !p.fm.includes(f), cmElite: !p.cm.includes(c), fmType: fm.type, cmType: cm.type }));
       }
@@ -118,7 +125,7 @@
       const variants = [false];
       if (p.shadow && opts.shadow && !p.unreleased) variants.push(true);
       for (const sh of variants) {
-        const best = movesets(p, moves, { shadow: sh, elite: opts.elite !== false, type: opts.type || null, level: opts.level || 40 })[0];
+        const best = movesets(p, moves, { shadow: sh, elite: opts.elite !== false, type: opts.type || null, level: opts.level || 40, ctx: opts.ctx || null })[0];
         if (best) rows.push({ p, shadow: sh, best });
       }
     }
@@ -185,10 +192,74 @@
     return rows;
   }
 
+  // ---- A specific boss ----
+  // Raid boss CP multipliers by tier; Max Battle bosses use the 5-star value.
+  const BOSS_CPM = { 1: 0.5974, 3: 0.73, 5: 0.79, mega: 0.79, shadow: 0.79, max: 0.79 };
+  const TYPICAL_BOSS_ATK = 210; // the attack the generic rankings assume
+  // How hard a boss hits a defender of these types: its Attack, and the average type
+  // multiplier of the moves it can know (fast and charged weighed equally).
+  function bossContext(boss, moves, tier = 5) {
+    const cpm = BOSS_CPM[String(tier).toLowerCase()] || 0.79;
+    const atk = (boss.atk + 15) * cpm, def = (boss.def + 15) * cpm;
+    const typesOf = (names, book) => names.map((n) => book[n] && book[n].type).filter(Boolean);
+    const fT = typesOf(boss.fm.concat(boss.efm || []), moves.fast);
+    const cT = typesOf(boss.cm.concat(boss.ecm || []), moves.charged);
+    const avg = (ts, dt) => (ts.length ? ts.reduce((a, t) => a + effectiveness(t, dt) * (boss.types.includes(t) ? 1.2 : 1), 0) / ts.length : 1.1);
+    const cache = new Map();
+    const incoming = (dt) => {
+      const k = dt.join("/");
+      if (!cache.has(k)) cache.set(k, (avg(fT, dt) + avg(cT, dt)) / 2 / 1.1);
+      return cache.get(k);
+    };
+    return { def, atk, types: boss.types, incoming, y: (dt) => (atk / TYPICAL_BOSS_ATK) * incoming(dt), moveTypes: [...new Set(fT.concat(cT))] };
+  }
+
+  // Best raid counters against one boss (all forms allowed by opts, like raidRanking)
+  function raidCounters(list, moves, boss, opts = {}) {
+    const ctx = bossContext(boss, moves, opts.tier || 5);
+    return raidRanking(list, moves, Object.assign({ shadow: true, mega: true, legendary: true, elite: true }, opts, { ctx }));
+  }
+
+  // Max Battle counters against one boss: attackers by Max Move damage (type effectiveness
+  // included), tanks by bulk against the boss's move types.
+  function maxCounters(list, moves, boss, opts = {}) {
+    const ctx = bossContext(boss, moves, "max");
+    const rows = [];
+    for (const p of list) {
+      if (!p.dmax && !p.gmax) continue;
+      const st = stats(p, { level: 40 });
+      if (opts.role === "tanks") {
+        const score = (st.def * st.hp) / 100 / ctx.incoming(p.types);
+        const fms = p.fm.concat(p.efm || []).filter((n) => moves.fast[n] && moves.fast[n].dur);
+        const quick = fms.slice().sort((a, b) => moves.fast[a].dur - moves.fast[b].dur)[0] || "";
+        rows.push({ p, gmax: false, best: { fm: quick, def: st.def, hp: st.hp, takes: ctx.incoming(p.types) }, score });
+        continue;
+      }
+      const forms = [];
+      if (p.dmax) forms.push(false);
+      if (p.gmax && opts.gmax !== false) forms.push(true);
+      for (const g of forms) {
+        let best = null;
+        for (const name of p.fm.concat(p.efm || [])) {
+          const fm = moves.fast[name];
+          if (!fm || !fm.dur) continue;
+          const type = g ? p.gmax.type : fm.type;
+          const mult = (p.types.includes(type) ? 1.2 : 1) * effectiveness(type, ctx.types);
+          const dmg = hit((g ? GMAX_POWER : MAX_POWER)[2], st.atk, mult, ctx.def);
+          const fdps = hit(fm.power, st.atk, (p.types.includes(fm.type) ? 1.2 : 1) * effectiveness(fm.type, ctx.types), ctx.def) / (fm.dur / 1000);
+          const cand = { dmg, type, fm: name, fmElite: !p.fm.includes(name), fdps, move: g ? p.gmax.move : `Max ${maxMoveName(type)}` };
+          if (!best || cand.dmg > best.dmg || (cand.dmg === best.dmg && cand.fdps > best.fdps)) best = cand;
+        }
+        if (best) rows.push({ p, gmax: g, best, score: best.dmg });
+      }
+    }
+    return finish(rows);
+  }
+
   const MAX_NAMES = { Normal: "Strike", Fire: "Flare", Water: "Geyser", Grass: "Overgrowth", Electric: "Lightning", Ice: "Hailstorm", Fighting: "Knuckle", Poison: "Ooze", Ground: "Quake", Flying: "Airstream", Psychic: "Mindstorm", Bug: "Flutterby", Rock: "Rockfall", Ghost: "Phantasm", Dragon: "Wyrmwind", Dark: "Darkness", Steel: "Steelspike", Fairy: "Starfall" };
   function maxMoveName(type) { return MAX_NAMES[type] || "Strike"; }
 
-  const api = { TYPES, effectiveness, matchups, stats, maxCP, movesets, raidRanking, maxAttackers, maxDefenders, maxMoveName };
+  const api = { TYPES, effectiveness, matchups, stats, maxCP, movesets, raidRanking, maxAttackers, maxDefenders, maxMoveName, bossContext, raidCounters, maxCounters };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Rank = api;
 })(typeof self !== "undefined" ? self : this);

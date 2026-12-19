@@ -32,6 +32,7 @@
     hidden: store.get("hidden", DEFAULT_HIDDEN),
     showEnded: store.get("showEnded", false),
     open: new Set(),
+    bosses: [],
   };
 
   if (store.get("size", "normal") === "large") document.documentElement.classList.add("large");
@@ -244,6 +245,22 @@
     if (ev.raids && ev.raids.length) {
       parts.push(`<div class="d-sec"><h4>Raids</h4>${ev.raids.map((r) => `<div class="d-sub">${esc(r.tier)}</div>${namedMons(r.pokemon)}`).join("")}</div>`);
     }
+    const counterBosses = [];
+    if (ev.category === "raids") {
+      for (const r of ev.raids || []) if (!/encounter|after/i.test(r.tier)) for (const p of r.pokemon) {
+        const shadow = /shadow/i.test(r.tier);
+        const tier = shadow ? "shadow" : /^Mega /.test(p.name) ? "mega" : bossTier(r.tier + " " + ev.name);
+        counterBosses.push({ name: p.name, kind: "raid", tier });
+      }
+    } else if (ev.category === "max") {
+      const names = (ev.featured || []).map((p) => p.name).filter((n) => /Dynamax|Gigantamax/.test(n));
+      const m = ev.name.match(/(Dynamax|Gigantamax)\s+(.+?)(?:\s+during\b|\s+Max Battle|$)/);
+      if (!names.length && m) names.push(m[1] + " " + m[2]);
+      for (const n of names) counterBosses.push({ name: n.replace(/^(Dynamax|Gigantamax)\s+/, ""), kind: "max", tier: "max", gmax: /^Gigantamax/.test(n) });
+    }
+    if (counterBosses.length) {
+      parts.push(`<div class="d-sec"><h4>Best counters</h4><div class="now-chips">${counterBosses.map((b) => `<button class="now-boss" data-boss="${esc(JSON.stringify(b))}">${b.tier === "shadow" ? "Shadow " : ""}${b.gmax ? "Gigantamax " : ""}${esc(b.name)} <span class="chev-r">›</span></button>`).join("")}</div></div>`);
+    }
     if (ev.eggs && ev.eggs.length) {
       parts.push(`<div class="d-sec"><h4>Eggs</h4>${ev.eggs.map((r) => `<div class="d-sub">${esc(r.tier)}</div>${namedMons(r.pokemon)}`).join("")}</div>`);
     }
@@ -349,6 +366,47 @@
     return fmtMonth.format(d);
   }
 
+  // ---------- "Right now" strip ----------
+  // Today's short events (Spotlight Hour, Raid Hour, Community Day, Max Monday), the raid
+  // bosses up now and the best bonuses that are live, in a few lines at the top.
+  const SHORT_TYPES = /spotlight|raid-hour|community-day|max-mondays|raid-day|max-battle-day|hatch-day|research-day|go-battle-weekend/;
+  function bossTier(t) { return /mega/i.test(t) ? "mega" : /5/.test(t) ? 5 : /3/.test(t) ? 3 : /1/.test(t) ? 1 : 5; }
+  function nowHTML() {
+    const now = new Date(), end = new Date(startOfDay(now).getTime() + 864e5);
+    const today = state.events.filter((ev) => {
+      const t = timing(ev, now);
+      return t.s && t.e > now && t.s < end && (SHORT_TYPES.test(ev.type || "") || t.e - t.s <= 12 * 3600e3);
+    }).sort((a, b) => timing(a).s - timing(b).s).slice(0, 3);
+    const bosses = [];
+    for (const t of state.bosses) {
+      if (!/5|mega/i.test(t.tier + t.label)) continue;
+      for (const b of t.bosses) bosses.push({ name: b.name, kind: "raid", tier: bossTier(t.tier + " " + t.label) });
+    }
+    for (const ev of state.events) {
+      const t = timing(ev, now);
+      if (ev.category !== "raids" || t.phase !== "live") continue;
+      for (const g of ev.raids || []) if (/shadow/i.test(g.tier)) for (const p of g.pokemon) bosses.push({ name: p.name, kind: "raid", tier: "shadow" });
+    }
+    // Live bonuses everyone gets: no ticketed events, no "pick one" path choices, no odds and ends
+    const seen = new Set(), all = [];
+    for (const ev of state.events) {
+      if (timing(ev, now).phase !== "live" || ev.ticket || /pass|season|battle/.test(ev.category)) continue;
+      for (const b of ev.bonuses || []) {
+        const k = shortText(b.text);
+        if (b.kind === "other" || / — /.test(b.text) || seen.has(k)) continue;
+        seen.add(k); all.push(b);
+      }
+    }
+    const bonuses = all.sort((a, b) => BONUS_ORDER.indexOf(a.kind) - BONUS_ORDER.indexOf(b.kind)).slice(0, 3);
+    if (!today.length && !bosses.length && !bonuses.length) return "";
+    const timeRange = (ev) => { const { s, e, phase } = timing(ev, now); return phase === "live" ? `now – ${fmtTime.format(e)}` : `${fmtTime.format(s)} – ${fmtTime.format(e)}`; };
+    return `<section class="nowbox" aria-label="Right now">
+      ${today.length ? `<div class="now-row"><span class="now-k">Today</span><div class="now-v">${today.map((ev) => `<button class="now-ev" data-jump="${esc(ev.id)}"><b>${esc(ev.name)}</b> <span>${esc(timeRange(ev))}</span></button>`).join("")}</div></div>` : ""}
+      ${bosses.length ? `<div class="now-row"><span class="now-k">Raids</span><div class="now-v now-chips">${bosses.map((b) => `<button class="now-boss" data-boss="${esc(JSON.stringify(b))}">${b.tier === "shadow" ? "Shadow " : ""}${esc(b.name)} <span class="chev-r">›</span></button>`).join("")}</div></div>` : ""}
+      ${bonuses.length ? `<div class="now-row"><span class="now-k">Bonuses</span><div class="now-v now-chips">${bonuses.map((b) => `<span class="bonus"><span class="k k-${esc(b.kind)}"></span>${esc(shortText(b.text))}</span>`).join("")}</div></div>` : ""}
+    </section>`;
+  }
+
   function render() {
     const list = $("#list");
     const evs = visible();
@@ -371,7 +429,7 @@
       }
     }
     live.sort((a, b) => timing(a).e - timing(b).e);
-    let html = "";
+    let html = state.filter === "all" ? nowHTML() : "";
     if (live.length) html += `<h2 class="group-h"><span class="dot"></span>Live now <span class="count">· ${live.length}</span></h2>` + live.map(cardHTML).join("");
     for (const [label, items] of upcoming) {
       html += `<h2 class="group-h">${esc(label)}</h2>` + items.map(cardHTML).join("");
@@ -420,6 +478,14 @@
   });
 
   $("#list").addEventListener("click", (e) => {
+    const boss = e.target.closest("[data-boss]");
+    if (boss) { if (window.RankTab) window.RankTab.openBoss(JSON.parse(boss.dataset.boss)); return; }
+    const jump = e.target.closest("[data-jump]");
+    if (jump) {
+      const card = document.querySelector(`.card[data-id="${CSS.escape(jump.dataset.jump)}"]`);
+      if (card) { card.scrollIntoView({ behavior: "smooth", block: "start" }); if (!card.classList.contains("open")) card.querySelector(".card-main").click(); }
+      return;
+    }
     const bell = e.target.closest("[data-remind]");
     if (bell) {
       const ev = state.events.find((x) => x.id === bell.dataset.remind);
@@ -486,6 +552,10 @@
       const data = await res.json();
       state.events = data.events || [];
       state.updated = data.updated;
+      try {
+        const x = await fetch("data/extras.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null));
+        if (x) state.bosses = x.raids || [];
+      } catch (_) {}
       renderChips();
       render();
       renderUpdated();
