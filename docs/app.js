@@ -441,7 +441,7 @@
   // Broken sprite: show the Pokémon's initials instead
   document.addEventListener("error", (e) => {
     const img = e.target;
-    if (!(img instanceof HTMLImageElement)) return;
+    if (!(img instanceof HTMLImageElement) || img.dataset.base) return;
     if (img.classList.contains("thumb")) { img.removeAttribute("src"); img.style.visibility = "hidden"; return; }
     if (img.dataset.fb != null) {
       const s = document.createElement("span");

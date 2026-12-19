@@ -14,6 +14,22 @@ Each event card shows, in the same layout every time:
 Tap a card for the full breakdown (bonus tiers, raids by tier, eggs, research) and a link to the
 Leek Duck article.
 
+## Rankings
+
+The **Rankings** tab ranks every Pokémon for raids and Max Battles.
+
+- **Raids:** best attackers overall or by type, with Shadow, Mega, Legendary, Elite TM moves and
+  Unreleased filters. Ranked with the community raid DPS formula (the same approach as DialgaDex):
+  level 40, perfect IVs, against a typical raid boss.
+- **Max Battles:** Dynamax and Gigantamax attackers (damage of a level-3 Max Move), tanks
+  (Defense × HP) and healers (HP).
+- Tap any Pokémon for its stats, max CP, best movesets, raid and Max Battle ranks, weaknesses and moves.
+
+Game data comes from Niantic's Game Master as extracted by PokeMiners (via
+`mgrann03/pokemon-resources`) and is refreshed with the events. Which Pokémon can Dynamax or
+Gigantamax is kept in `scripts/dynamax.json`; new Dynamax Pokémon from Leek Duck Max Battle events
+are added automatically.
+
 ## How it works
 
 - `scripts/build_events.js` reads the Leek Duck events list and each event's page, and writes

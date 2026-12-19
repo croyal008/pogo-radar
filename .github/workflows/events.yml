@@ -1,4 +1,4 @@
-name: Update events
+name: Update data
 
 on:
   schedule:
@@ -35,6 +35,10 @@ jobs:
 
       - name: Read Leek Duck
         run: npm run build
+
+      - name: Update Pokémon data for Rankings
+        continue-on-error: true
+        run: node scripts/build_pokemon.js
 
       - name: Save
         run: |

@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div id="view-events" class="view">
   <header class="top">
     <div class="top-row">
       <div>
@@ -36,6 +37,53 @@
     Event info from <a href="https://leekduck.com/events/" target="_blank" rel="noopener">Leek Duck</a>.
     Shiny odds are community estimates.
   </footer>
+  </div>
+
+  <div id="view-rank" class="view" hidden>
+    <header class="top">
+      <div class="top-row">
+        <div>
+          <h1>Rankings</h1>
+          <p id="rank-sub" class="updated">Best raid attackers</p>
+        </div>
+      </div>
+      <div class="seg mode" role="tablist" aria-label="Battle type">
+        <button role="tab" data-mode="raid" aria-selected="true">Raids</button>
+        <button role="tab" data-mode="max" aria-selected="false">Max Battles</button>
+      </div>
+      <div class="searchrow">
+        <input id="rank-search" type="search" placeholder="Search Pokémon" autocomplete="off" aria-label="Search Pokémon">
+      </div>
+      <nav id="type-chips" class="chips types" aria-label="Type"></nav>
+      <nav id="rank-filters" class="chips filters" aria-label="Filters"></nav>
+    </header>
+    <main id="rank-list" aria-live="polite"><p class="empty">Loading Pokémon…</p></main>
+    <footer class="foot" id="rank-foot">
+      Level 40, perfect IVs, against a typical raid boss. Game data from the Pokémon GO Game Master
+      (via PokeMiners). Ratings follow the community raid DPS formula used by sites like DialgaDex.
+    </footer>
+  </div>
+
+  <nav class="tabbar" aria-label="Sections">
+    <button data-tab="events" aria-current="page">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2zm-2 7v10h14V9zm2 2h4v4H7z"/></svg>
+      Events
+    </button>
+    <button data-tab="rank">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M4 13h4v8H4zm6-6h4v14h-4zm6 3h4v11h-4z"/></svg>
+      Rankings
+    </button>
+  </nav>
+
+  <dialog id="mon" class="sheet mon-sheet">
+    <form method="dialog">
+      <div class="sheet-head">
+        <h2 id="mon-name"></h2>
+        <button class="done" value="done">Done</button>
+      </div>
+      <div id="mon-body"></div>
+    </form>
+  </dialog>
 
   <dialog id="settings" class="sheet">
     <form method="dialog">
@@ -80,5 +128,7 @@
   </dialog>
 
   <script src="app.js"></script>
+  <script src="rank.js"></script>
+  <script src="rankings.js"></script>
 </body>
 </html>

@@ -1,0 +1,21 @@
+// Sanity checks for the ranking maths: node tests/test_rank.js
+const assert = require("assert");
+const R = require("../docs/rank.js");
+const data = require("../docs/data/pokemon.json");
+const list = data.pokemon, moves = data.moves;
+const all = { shadow: true, mega: true, legendary: true, elite: true };
+const top = R.raidRanking(list, moves, all).slice(0, 15).map((r) => (r.shadow ? "Shadow " : "") + r.p.name + " " + r.best.fm + "/" + r.best.cm + " " + r.best.rating.toFixed(1));
+console.log(top.join("\n"));
+assert.ok(/Rayquaza|Mewtwo|Necrozma|Kyogre|Groudon/.test(top.slice(0, 5).join(" ")), "top 5 should be legendary/mega heavy hitters");
+const fire = R.raidRanking(list, moves, Object.assign({ type: "Fire" }, all)).slice(0, 5).map((r) => (r.shadow ? "Shadow " : "") + r.p.name);
+console.log("Fire:", fire.join(", "));
+const plain = R.raidRanking(list, moves, { elite: true }).slice(0, 5).map((r) => r.p.name);
+console.log("No shadow/mega/legendary:", plain.join(", "));
+assert.ok(!R.raidRanking(list, moves, {}).some((r) => r.p.mega || r.p.cls || r.shadow));
+const dm = R.maxAttackers(list, moves, {}).slice(0, 8).map((r) => (r.gmax ? "G-Max " : "") + r.p.name + " " + r.best.move + " " + r.best.dmg);
+console.log("Max attackers:", dm.join(" | "));
+const tanks = R.maxDefenders(list, moves, {}).slice(0, 5).map((r) => r.p.name);
+console.log("Tanks:", tanks.join(", "));
+assert.equal(R.effectiveness("Ice", ["Dragon", "Flying"]), 1.6 * 1.6);
+assert.equal(R.maxCP(list.find((p) => p.name === "Mewtwo")), 4178);
+console.log("ok rank");
