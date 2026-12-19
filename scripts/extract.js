@@ -119,8 +119,9 @@
         if (task) group.tasks.push({ task, rewards });
       } else if (tag === "li") {
         // A plain list item, like the featured rewards of a GO Pass
-        if (cur === "go-pass" || el.closest(".pkmn-list-item, .event-field-research-list, .reward-list")) continue;
+        if (el.closest(".pkmn-list-item, .event-field-research-list, .reward-list")) continue;
         const t = txt(el);
+        if (/\d\s*PTS$/i.test(t)) continue; // GO Pass task list ("Win a raid 100 PTS")
         if (t && t.length < 160) group.items.push({ text: t, deluxe: group.deluxe });
       } else if (tag === "p") {
         if (el.closest(".pkmn-list-item, .bonus-item, .reward, li")) continue;
