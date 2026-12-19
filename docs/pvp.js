@@ -186,6 +186,19 @@
       return `<a class="rc rc-${lg} ${g.cls}" href="#lg-${lg}"><span>${SHORT[lg]}</span><b>${r.rank == null ? "–" : "#" + fmt(r.rank)}</b><small>${r.pct.toFixed(1)}% of #1</small><small>${fmt(r.me.cp)} CP</small></a>`;
     }).join("");
   }
+  // Same IVs after evolving: IV rank per league, with PvPoke's rank where it's ranked
+  function evoHTML(p) {
+    const evs = evolutions(p);
+    if (!evs.length) return "";
+    const cell = (e, lg) => {
+      const r = P.check(e.id, e.s, state.iv, lg, state.d.cpm, { buddy: state.buddy, floor: state.floor });
+      const pv = state.rank[lg].get(e.id);
+      const g = r.tooHigh ? null : grade(r.rank, r.total);
+      return `<span class="ev-c ${g ? g.cls : ""}"><b>${r.tooHigh || r.rank == null ? "–" : "#" + fmt(r.rank)}</b><small>${pv ? "PvPoke #" + pv.rank : "&nbsp;"}</small></span>`;
+    };
+    return `<div class="evo"><div class="evo-h"><span>If evolved</span>${LG.map((l) => `<span>${SHORT[l]}</span>`).join("")}</div>
+      ${evs.map((e) => `<button class="evo-r" data-evo="${esc(e.id)}"><span class="evo-n">${esc(plainName(e))}</span>${LG.map((l) => cell(e, l)).join("")}</button>`).join("")}</div>`;
+  }
   function renderChecker() {
     const p = state.byId.get(state.mon);
     const lgs = [state.league].concat(LG.filter((l) => l !== state.league));
@@ -217,7 +230,7 @@
             <select id="pvp-floor">${FLOORS.map(([v, l]) => `<option value="${v}" ${state.floor === v ? "selected" : ""}>${l}${v ? ` (${v}+)` : ""}</option>`).join("")}</select>
           </label>
         </div>
-        ${evs.length ? `<div class="ivc-evo"><span>Evolves into</span>${evs.map((e) => `<button class="chip" data-evo="${esc(e.id)}">${esc(plainName(e))}</button>`).join("")}</div>` : ""}
+        <div id="pvp-evo">${evoHTML(p)}</div>
       </section>
       <div id="pvp-leagues">${lgs.map((l) => leagueCard(p, l)).join("")}</div>`;
   }
@@ -226,6 +239,7 @@
     const lgs = [state.league].concat(LG.filter((l) => l !== state.league));
     $("#pvp-leagues").innerHTML = lgs.map((l) => leagueCard(p, l)).join("");
     $("#pvp-recap").innerHTML = recapHTML(p);
+    $("#pvp-evo").innerHTML = evoHTML(p);
     document.querySelectorAll(".iv .ivbar i").forEach((el, i) => (el.style.width = (state.iv[i] / 15) * 100 + "%"));
   }
 
@@ -308,6 +322,13 @@
     if (e.target.id === "pvp-floor") { state.floor = +e.target.value; store.set("floor", state.floor); refreshLeagues(); }
   });
 
-  window.PvPTab = { show: ensure };
+  window.PvPTab = {
+    show: ensure,
+    ensure: () => Promise.resolve(ensure()).then(() => state),
+    openMon(id) {
+      if (window.RankTab) window.RankTab.showTab("pvp");
+      Promise.resolve(ensure()).then(() => { if (state.byId.has(id)) openMon(id); });
+    },
+  };
   if (!$("#view-pvp").hidden) ensure();
 }

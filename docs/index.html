@@ -104,7 +104,22 @@
       <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm7.9 11h-4.1a4 4 0 0 1-7.6 0H4.1a8 8 0 0 0 15.8 0zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0-6a8 8 0 0 0-7.9 7h4.1a4 4 0 0 1 7.6 0h4.1A8 8 0 0 0 12 4z"/></svg>
       Battle
     </button>
-</nav>
+    <button data-find aria-label="Search everything">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg>
+      Search
+    </button>
+  </nav>
+
+  <dialog id="find" class="sheet mon-sheet find-sheet">
+    <form method="dialog">
+      <div class="sheet-head">
+        <h2>Search</h2>
+        <button class="done" value="done">Done</button>
+      </div>
+      <input id="find-q" type="search" placeholder="Any Pokémon: events, raids, Battle League" autocomplete="off" aria-label="Search Pokémon">
+      <div id="find-res"><p class="find-hint">Type a Pokémon’s name to see its upcoming events, raid and Max Battle ranks and PvPoke ranks in one place.</p></div>
+    </form>
+  </dialog>
 
   <dialog id="mon" class="sheet mon-sheet">
     <form method="dialog">
@@ -163,5 +178,6 @@
   <script src="rankings.js"></script>
   <script src="pvp-core.js"></script>
   <script src="pvp.js"></script>
+  <script src="find.js"></script>
 </body>
 </html>
