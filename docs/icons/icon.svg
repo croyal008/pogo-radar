@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="sweep" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#aeaeb2" stop-opacity="0"/>
+      <stop offset="1" stop-color="#aeaeb2" stop-opacity="0.55"/>
+    </linearGradient>
+    <clipPath id="disc"><circle cx="256" cy="256" r="150"/></clipPath>
+  </defs>
+  <rect width="512" height="512" fill="#000"/>
+  <!-- back plate, like the Daily Brief's second sheet -->
+  <circle cx="276" cy="268" r="150" fill="#48484a"/>
+  <!-- radar disc -->
+  <circle cx="256" cy="256" r="150" fill="#8e8e93"/>
+  <g clip-path="url(#disc)">
+    <!-- sweep wedge -->
+    <path d="M256 256 L256 106 A150 150 0 0 1 371 160 Z" fill="#c7c7cc" opacity="0.55"/>
+    <path d="M256 256 L314 118 A150 150 0 0 1 371 160 Z" fill="#d1d1d6" opacity="0.6"/>
+  </g>
+  <g fill="none" stroke="#636366" stroke-width="10">
+    <circle cx="256" cy="256" r="100"/>
+    <circle cx="256" cy="256" r="50"/>
+    <path d="M256 106 V406 M106 256 H406" stroke-width="8"/>
+  </g>
+  <!-- sweep arm -->
+  <path d="M256 256 L363 166" stroke="#1c1c1e" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="256" cy="256" r="18" fill="#1c1c1e"/>
+  <!-- blip -->
+  <circle cx="300" cy="150" r="30" fill="#ff453a" opacity="0.25"/>
+  <circle cx="300" cy="150" r="16" fill="#ff453a"/>
+</svg>
