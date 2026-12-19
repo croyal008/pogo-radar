@@ -52,7 +52,8 @@
   const fmtTime = { format: (d) => (d.getMinutes() ? fmtTimeFull : fmtHour).format(d) };
   const fmtMonth = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
 
-  function day(d) { return (d.getFullYear() === new Date().getFullYear() ? fmtDay : fmtDayYear).format(d); }
+  // Year only when it isn't obvious (more than ~10 months away or in the past year)
+  function day(d) { return (Math.abs(d - Date.now()) < 300 * 86400e3 ? fmtDay : fmtDayYear).format(d); }
   function sameDay(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
   function startOfDay(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
 
@@ -178,7 +179,7 @@
     const cat = CATS.find((c) => c.id === ev.category) ? ev.category : "event";
     const bonuses = shortBonuses(ev);
     const mons = headlineMons(ev);
-    const MAXB = 4, MAXM = 9;
+    const MAXB = ev.category === "pass" ? 2 : 4, MAXM = 9;
     const bonusRow = bonuses.length
       ? `<div class="bonuses">${bonuses.slice(0, MAXB).map((b) => `<span class="bonus"><span class="k k-${esc(b.kind)}"></span>${esc(shortText(b.text))}</span>`).join("")}${bonuses.length > MAXB ? `<span class="more">+${bonuses.length - MAXB} more</span>` : ""}</div>`
       : "";
