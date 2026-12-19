@@ -78,7 +78,7 @@
     let cur = null;
     let group = null;
     let sub = "";
-    const sel = "h2, h3, .bonus-item, .pkmn-list-item, .event-field-research-list > li, p, .special-research-header";
+    const sel = "h2, h3, .bonus-item, li, p, .special-research-header";
     for (const el of Array.from(pc.querySelectorAll(sel))) {
       if (el.closest(".author-box, .event-toc, .event-related, .header-page, .event-schedule")) continue;
       const tag = el.tagName.toLowerCase();
@@ -100,7 +100,7 @@
       }
       if (!cur) continue;
       if (!group) {
-        group = { title: sub, bonuses: [], pokemon: [], notes: [], tasks: [] };
+        group = { title: sub, bonuses: [], pokemon: [], notes: [], tasks: [], items: [], deluxe: false };
         (out.sections[cur] = out.sections[cur] || []).push(group);
       }
       if (cls.includes("bonus-item")) {
@@ -110,16 +110,23 @@
       } else if (cls.includes("pkmn-list-item")) {
         const p = pokemonFrom(el);
         if (p.name && !group.pokemon.some((q) => q.name === p.name)) group.pokemon.push(p);
-      } else if (tag === "li") {
+      } else if (tag === "li" && el.parentElement && /event-field-research-list/.test(el.parentElement.getAttribute("class") || "")) {
         const task = txt(el.querySelector(".task"));
         const rewards = Array.from(el.querySelectorAll(".reward")).map((r) => {
           const isPkmn = !r.querySelector(".resource-reward");
           return isPkmn ? Object.assign(pokemonFrom(r), { kind: "pokemon" }) : { kind: "item", name: txt(r.querySelector(".reward-label")) };
         });
         if (task) group.tasks.push({ task, rewards });
+      } else if (tag === "li") {
+        // A plain list item, like the featured rewards of a GO Pass
+        if (cur === "go-pass" || el.closest(".pkmn-list-item, .event-field-research-list, .reward-list")) continue;
+        const t = txt(el);
+        if (t && t.length < 160) group.items.push({ text: t, deluxe: group.deluxe });
       } else if (tag === "p") {
         if (el.closest(".pkmn-list-item, .bonus-item, .reward, li")) continue;
         const t = txt(el);
+        if (/deluxe/i.test(t) && !/free (go )?pass|go pass includes/i.test(t)) group.deluxe = true;
+        if (/^the free go pass includes/i.test(t)) group.deluxe = false;
         if (t && group.notes.length < 3) group.notes.push(t);
       }
     }

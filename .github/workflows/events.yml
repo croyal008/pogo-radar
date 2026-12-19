@@ -5,6 +5,9 @@ on:
     # Every 3 hours, off the top of the hour when GitHub is busiest.
     - cron: "23 */3 * * *"
   workflow_dispatch:      # lets you run it by hand from the Actions tab
+  push:                   # and right away when the reader changes
+    branches: [main]
+    paths: ["scripts/**", "package.json", ".github/workflows/events.yml"]
 
 permissions:
   contents: write

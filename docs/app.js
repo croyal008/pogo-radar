@@ -104,6 +104,28 @@
   const SPARK = `<svg class="sp" viewBox="0 0 24 24" aria-label="Can be Shiny"><path fill="currentColor" d="M12 1.5l2.4 7.1 7.1 2.4-7.1 2.4L12 20.5l-2.4-7.1L2.5 11l7.1-2.4z"/></svg>`;
   const SPARK_INLINE = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.5l2.4 7.1 7.1 2.4-7.1 2.4L12 20.5l-2.4-7.1L2.5 11l7.1-2.4z"/></svg>`;
 
+  // Small symbols for GO Pass rewards
+  const RICON = {
+    encounter: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 12h17" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/>',
+    trinket: '<path fill="currentColor" d="M12 20.5 4.2 12.9A4.8 4.8 0 0 1 11 6.1l1 1 1-1a4.8 4.8 0 0 1 6.8 6.8z"/>',
+    incubator: '<path fill="currentColor" d="M12 2.5c-2.5 0-4.5 3.6-4.5 6.8a4.5 4.5 0 0 0 9 0c0-3.2-2-6.8-4.5-6.8z"/><path d="M3.5 12.5a8.5 8.5 0 0 0 17 0" fill="none" stroke="currentColor" stroke-width="2.4"/>',
+    candy: '<path fill="currentColor" d="M8.5 8.5a5 5 0 0 1 7 7l-7-7zM8.5 8.5l7 7a5 5 0 0 1-7-7z"/><path fill="currentColor" d="M3 6l3.5-.5L8.5 8.5 5.5 10 3 6zm18 12-3.5.5-2-3 3-1.5L21 18z"/>',
+    pass: '<path fill="currentColor" d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5z"/>',
+    luckyegg: '<path fill="currentColor" d="M12 2.5c-3.6 0-6.5 5.4-6.5 10a6.5 6.5 0 0 0 13 0c0-4.6-2.9-10-6.5-10z"/>',
+    mega: '<path fill="currentColor" d="M13 2 4 14h6l-1 8 9-12h-6z"/>',
+    stardust: '<path fill="currentColor" d="M12 2l2.9 6.6 7.1.7-5.4 4.8 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.3l7.1-.7z"/>',
+    avatar: '<path fill="currentColor" d="M8 3 3 6l2 4 2-1v12h10V9l2 1 2-4-5-3a3 3 0 0 1-8 0z"/>',
+    berry: '<circle cx="12" cy="14" r="7" fill="currentColor"/><path fill="currentColor" d="M12 7c0-2 1.5-4 4-4-.3 2.4-2 4-4 4z"/>',
+    gift: '<path fill="currentColor" d="M4 10h16v3H4zM5 13h14v8H5z"/><path fill="currentColor" d="M11 10h2v11h-2zM12 10C9 10 7 8.7 7 7.3 7 5.5 9.5 5 12 10zm0 0c3 0 5-1.3 5-2.7C17 5.5 14.5 5 12 10z"/>',
+  };
+  function rewardHTML(r) {
+    return `<span class="reward${r.deluxe ? " deluxe" : ""}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">${RICON[r.kind] || RICON.gift}</svg>${esc(r.text)}${r.deluxe ? `<span class="dx">Deluxe</span>` : ""}</span>`;
+  }
+  function passRewards(ev) {
+    const list = ev.passRewards || [];
+    return list.filter((r) => r.deluxe).concat(list.filter((r) => !r.deluxe));
+  }
+
   function initials(name) {
     const w = String(name || "?").replace(/^(Mega|Shadow|Dynamax|Gigantamax|Winter Attire|Holiday( Attire)?|Alolan|Galarian|Hisuian|Paldean)\s+/i, "").trim();
     return esc(w.slice(0, 2));
@@ -163,8 +185,13 @@
     const monRow = mons.length
       ? `<div class="mons">${mons.slice(0, MAXM).map(monHTML).join("")}${mons.length > MAXM ? `<span class="more">+${mons.length - MAXM}</span>` : ""}</div>`
       : "";
+    const rewards = passRewards(ev);
+    const MAXR = 5;
+    const rewardRow = rewards.length
+      ? `<div class="rewards">${rewards.slice(0, MAXR).map(rewardHTML).join("")}${rewards.length > MAXR ? `<span class="more">+${rewards.length - MAXR} more</span>` : ""}</div>`
+      : "";
     const shiny = shinyLine(ev);
-    const sparse = [bonusRow, monRow, shiny].filter(Boolean).length < 2;
+    const sparse = [bonusRow, monRow, shiny, rewardRow].filter(Boolean).length < 2;
     const img = safeUrl(ev.image);
     const open = state.open.has(ev.id);
     return `<article class="card c-${cat}${open ? " open" : ""}" data-id="${esc(ev.id)}">
@@ -179,18 +206,18 @@
         </div>
         <div data-when>${whenHTML(ev)}</div>
         <div class="hl">
-          ${bonusRow}${monRow}${shiny}
+          ${ev.category === "pass" ? rewardRow + bonusRow : bonusRow + rewardRow}${monRow}${shiny}
           ${sparse && ev.summary ? `<p class="summary">${esc(ev.summary)}</p>` : ""}
         </div>
       </button>
       ${canRemind(ev) ? `<button class="remind" data-remind="${esc(ev.id)}" aria-label="Set a reminder for ${esc(ev.name)}">${BELL}</button>` : ""}
-      <div class="details">${open ? detailsHTML(ev) : ""}</div>
+      <div class="details">${open ? detailsHTML(ev, sparse) : ""}</div>
     </article>`;
   }
 
-  function detailsHTML(ev) {
+  function detailsHTML(ev, summaryShown) {
     const parts = [];
-    if (ev.summary) parts.push(`<div class="d-sec"><p class="d-text">${esc(ev.summary)}</p></div>`);
+    if (ev.summary && !summaryShown) parts.push(`<div class="d-sec"><p class="d-text">${esc(ev.summary)}</p></div>`);
     if (ev.segments && ev.segments.length) {
       parts.push(`<div class="d-sec"><h4>Schedule</h4><div class="segments">${ev.segments.map((g) => {
         const s = parseT(g.start), e = parseT(g.end);
@@ -205,6 +232,10 @@
         g.items.push(b.text);
       }
       parts.push(`<div class="d-sec"><h4>Bonuses</h4>${groups.map((g) => `${g.name ? `<div class="d-sub">${esc(g.name)}</div>` : ""}<ul class="d-list">${g.items.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`).join("")}</div>`);
+    }
+    if (ev.passRewards && ev.passRewards.length) {
+      const free = ev.passRewards.filter((r) => !r.deluxe), dx = ev.passRewards.filter((r) => r.deluxe);
+      parts.push(`<div class="d-sec"><h4>GO Pass rewards</h4>${free.length ? `<div class="d-sub">Free GO Pass</div><div class="rewards">${free.map(rewardHTML).join("")}</div>` : ""}${dx.length ? `<div class="d-sub">GO Pass Deluxe adds</div><div class="rewards">${dx.map(rewardHTML).join("")}</div>` : ""}</div>`);
     }
     if (ev.spawnGroups && ev.spawnGroups.length) {
       parts.push(`<div class="d-sec"><h4>Featured Pokémon</h4>${ev.spawnGroups.map((g) => `${g.title ? `<div class="d-sub">${esc(g.title)}</div>` : ""}${namedMons(g.pokemon)}`).join("")}</div>`);
@@ -403,7 +434,7 @@
     open ? state.open.add(id) : state.open.delete(id);
     card.classList.toggle("open", open);
     btn.setAttribute("aria-expanded", String(open));
-    card.querySelector(".details").innerHTML = open && ev ? detailsHTML(ev) : "";
+    card.querySelector(".details").innerHTML = open && ev ? detailsHTML(ev, !!card.querySelector(".hl .summary")) : "";
   });
 
   // Broken sprite: show the Pokémon's initials instead

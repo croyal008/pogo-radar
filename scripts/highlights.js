@@ -87,6 +87,21 @@
     return "other";
   }
 
+  function rewardKind(t) {
+    const s = t.toLowerCase();
+    if (/encounter/.test(s)) return "encounter";
+    if (/trinket/.test(s)) return "trinket";
+    if (/incubator/.test(s)) return "incubator";
+    if (/candy xl|rare candy/.test(s)) return "candy";
+    if (/battle pass|raid pass/.test(s)) return "pass";
+    if (/lucky egg/.test(s)) return "luckyegg";
+    if (/mega energy/.test(s)) return "mega";
+    if (/stardust/.test(s)) return "stardust";
+    if (/avatar|sticker|pose/.test(s)) return "avatar";
+    if (/berr/.test(s)) return "berry";
+    return "gift";
+  }
+
   function buildCard(ev, x) {
     const sec = x.sections || {};
     const rows = (x.schedule && x.schedule.rows) || [];
@@ -127,12 +142,32 @@
       }
     }
 
-    // Bonuses (keep tier names like "Tier 1 – Starting at Rank 1" or "Ticket holders")
-    for (const g of sec.bonuses || []) {
-      for (const b of g.bonuses) {
-        card.bonuses.push({ text: b.text.replace(/\*+$/, ""), kind: bonusKind(b.text, b.icon), group: g.title || "" });
+    // Bonuses (keep tier names like "Tier 1 – Starting at Rank 1" or "Ticket holders").
+    // GO Pass pages list milestone bonuses under Features, so every section is read;
+    // a tier that shows up a second time is the Deluxe upgrade of it.
+    const order = ["bonuses"].concat(Object.keys(sec).filter((k) => k !== "bonuses"));
+    const usedTitles = new Set();
+    for (const key of order) {
+      for (const g of sec[key] || []) {
+        if (!g.bonuses.length) continue;
+        let title = g.title || "";
+        if (title && usedTitles.has(title)) title += " (Deluxe)";
+        usedTitles.add(g.title || "");
+        for (const b of g.bonuses) {
+          card.bonuses.push({ text: b.text.replace(/\*+$/, ""), kind: bonusKind(b.text, b.icon), group: title });
+        }
       }
     }
+
+    // GO Pass featured rewards (free and Deluxe)
+    const rewardGroups = [].concat(sec.features || [], sec["go-pass"] || []).filter((g) => /reward/i.test(g.title) && (g.items || []).length);
+    const seenR = new Set();
+    card.passRewards = rewardGroups
+      .flatMap((g) => g.items)
+      .map((it) => ({ text: it.text.replace(/\*+$/, "").replace(/^(A|An|One) /, ""), deluxe: !!it.deluxe }))
+      .filter((r) => !/even more|additional (rewards|encounters)|^and /i.test(r.text))
+      .filter((r) => (seenR.has(r.text + r.deluxe) ? false : (seenR.add(r.text + r.deluxe), true)))
+      .map((r) => Object.assign(r, { kind: rewardKind(r.text) }));
     if (ev.type === "pokemon-spotlight-hour") {
       const m = (x.description.join(" ")).match(/special bonus is ([^.]+?)\./i);
       if (m) card.bonuses.push({ text: m[1].replace(/^an? /i, ""), kind: bonusKind(m[1], ""), group: "" });

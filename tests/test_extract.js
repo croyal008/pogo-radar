@@ -18,3 +18,18 @@ assert.deepEqual(c.research.encounters.map((p) => p.name), ["Treecko"]);
 assert.ok(c.shiny.debut);
 assert.deepEqual(c.shiny.names, ["Rolycoly"]);
 console.log("ok", JSON.stringify(c).length, "bytes");
+
+// GO Pass: featured rewards (free and Deluxe) and milestone bonuses under Features
+{
+  const { document } = parseHTML(fs.readFileSync(path.join(__dirname, "fixture_pass.html"), "utf8"));
+  const c = buildCard({ id: "pass", type: "go-pass", name: "GO Pass: January", link: "", image: "" }, extractEvent(document));
+  assert.deepEqual(c.passRewards.map((r) => [r.text, r.deluxe, r.kind]), [
+    ["Encounter with Reshiram", false, "encounter"],
+    ["Rare Candy XL", false, "candy"],
+    ["Premium Battle Pass", false, "pass"],
+    ["Lucky Egg", false, "luckyegg"],
+    ["Lucky Trinket", true, "trinket"],
+  ]);
+  assert.deepEqual(c.bonuses.map((b) => b.group), ["Tier 2 – Rank 25", "Tier 2 – Rank 25 (Deluxe)"]);
+  console.log("ok pass");
+}
