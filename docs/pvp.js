@@ -147,11 +147,11 @@
       ? `<div class="lg-pv"><span class="pv-tag">PvPoke #${pv.rank}</span> <span class="pv-score">score ${pv.score.toFixed(1)}</span><div class="rk-moves">${movesHTML(p, pv.moves)}</div></div>`
       : `<div class="lg-pv muted">Not in PvPoke’s ${name} rankings.</div>`;
     if (r.tooHigh) {
-      return `<section class="lg lg-${lg}"><h3>${name}</h3><p class="lg-note">Too strong: over ${fmt(P.LEAGUES[lg].cap)} CP even at level 1.</p>${pvHTML}</section>`;
+      return `<section class="lg lg-${lg}" id="lg-${lg}"><h3>${name}</h3><p class="lg-note">Too strong: over ${fmt(P.LEAGUES[lg].cap)} CP even at level 1.</p>${pvHTML}</section>`;
     }
     const g = grade(r.rank, r.total);
     const t = r.top;
-    return `<section class="lg lg-${lg}">
+    return `<section class="lg lg-${lg}" id="lg-${lg}">
       <div class="lg-head">
         <h3>${name}</h3>
         <span class="grade ${g.cls}">${g.label}</span>
@@ -169,6 +169,15 @@
       <p class="lg-top">Rank 1: <b>${t.iv.join("/")}</b> · level ${t.level} · ${fmt(t.cp)} CP</p>
       ${pvHTML}
     </section>`;
+  }
+  const SHORT = { great: "Great", ultra: "Ultra", master: "Master" };
+  function recapHTML(p) {
+    return LG.map((lg) => {
+      const r = P.check(p.id, p.s, state.iv, lg, state.d.cpm, { buddy: state.buddy, floor: state.floor });
+      if (r.tooHigh) return `<a class="rc rc-${lg}" href="#lg-${lg}"><span>${SHORT[lg]}</span><b>–</b><small>Too strong</small></a>`;
+      const g = grade(r.rank, r.total);
+      return `<a class="rc rc-${lg} ${g.cls}" href="#lg-${lg}"><span>${SHORT[lg]}</span><b>${r.rank == null ? "–" : "#" + fmt(r.rank)}</b><small>${r.pct.toFixed(1)}% of #1</small><small>${fmt(r.me.cp)} CP</small></a>`;
+    }).join("");
   }
   function renderChecker() {
     const p = state.byId.get(state.mon);
@@ -193,6 +202,7 @@
           </div>
         </div>
         <div class="ivs">${ivInput(0, "Attack")}${ivInput(1, "Defense")}${ivInput(2, "HP")}</div>
+        <div class="recap" id="pvp-recap">${recapHTML(p)}</div>
         <div class="ivc-opts">
           <label class="opt"><input type="checkbox" id="pvp-buddy" ${state.buddy ? "checked" : ""}> Best Buddy (level 51)</label>
           <label class="opt">IV floor
@@ -207,6 +217,7 @@
     const p = state.byId.get(state.mon);
     const lgs = [state.league].concat(LG.filter((l) => l !== state.league));
     $("#pvp-leagues").innerHTML = lgs.map((l) => leagueCard(p, l)).join("");
+    $("#pvp-recap").innerHTML = recapHTML(p);
     document.querySelectorAll(".iv .ivbar i").forEach((el, i) => (el.style.width = (state.iv[i] / 15) * 100 + "%"));
   }
 
@@ -257,6 +268,8 @@
     const t = e.target;
     if (t.closest("#pvp-more")) { state.shown += PAGE; render(); return; }
     if (t.closest("#pvp-back")) { closeMon(); return; }
+    const rc = t.closest("a.rc");
+    if (rc) { e.preventDefault(); const el = document.getElementById(rc.getAttribute("href").slice(1)); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     const step = t.closest(".iv-step");
     if (step) { const i = +step.dataset.i; setIV(i, state.iv[i] + +step.dataset.d); $(`.iv input[data-i="${i}"]`).value = state.iv[i]; return; }
     const evo = t.closest("button[data-evo]");

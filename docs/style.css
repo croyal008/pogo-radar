@@ -390,3 +390,18 @@ body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 .pv-score { color: var(--muted); font-weight: 600; }
 .chips[hidden] { display: none; }
 #view-pvp .top { position: static; }
+.recap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.rc {
+  --lc: #2563eb; display: grid; gap: 1px; text-decoration: none; color: var(--text);
+  background: var(--soft); border-radius: 12px; padding: 8px 10px; border-top: 3px solid var(--lc);
+  font-variant-numeric: tabular-nums;
+}
+.rc-ultra { --lc: #ca8a04; }
+.rc-master { --lc: #7c3aed; }
+.rc span { font-size: 0.72em; font-weight: 800; color: var(--lc); }
+.rc b { font-size: 1.25em; line-height: 1.15; }
+.rc small { font-size: 0.68em; color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc.g-top { background: color-mix(in srgb, #d4a106 18%, var(--soft)); }
+.rc.g-great { background: color-mix(in srgb, #16a34a 16%, var(--soft)); }
+.rc.g-low { background: color-mix(in srgb, #dc2626 9%, var(--soft)); }
+.lg { scroll-margin-top: 12px; }
