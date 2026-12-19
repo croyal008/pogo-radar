@@ -1,30 +1,40 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <linearGradient id="sweep" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#aeaeb2" stop-opacity="0"/>
-      <stop offset="1" stop-color="#aeaeb2" stop-opacity="0.55"/>
-    </linearGradient>
     <clipPath id="disc"><circle cx="256" cy="256" r="150"/></clipPath>
+    <linearGradient id="red" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff5a4e"/><stop offset="1" stop-color="#e0302a"/>
+    </linearGradient>
+    <linearGradient id="white" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2f2f7"/><stop offset="1" stop-color="#c7c7cc"/>
+    </linearGradient>
   </defs>
   <rect width="512" height="512" fill="#000"/>
-  <!-- back plate, like the Daily Brief's second sheet -->
-  <circle cx="276" cy="268" r="150" fill="#48484a"/>
-  <!-- radar disc -->
-  <circle cx="256" cy="256" r="150" fill="#8e8e93"/>
+  <!-- back plate (Daily Brief style) -->
+  <circle cx="276" cy="270" r="150" fill="#3a3a3c"/>
   <g clip-path="url(#disc)">
-    <!-- sweep wedge -->
-    <path d="M256 256 L256 106 A150 150 0 0 1 371 160 Z" fill="#c7c7cc" opacity="0.55"/>
-    <path d="M256 256 L314 118 A150 150 0 0 1 371 160 Z" fill="#d1d1d6" opacity="0.6"/>
-  </g>
-  <g fill="none" stroke="#636366" stroke-width="10">
-    <circle cx="256" cy="256" r="100"/>
-    <circle cx="256" cy="256" r="50"/>
-    <path d="M256 106 V406 M106 256 H406" stroke-width="8"/>
+    <rect x="96" y="96" width="320" height="160" fill="url(#red)"/>
+    <rect x="96" y="256" width="320" height="160" fill="url(#white)"/>
+    <!-- radar sweep across the top half -->
+    <path d="M256 256 L256 100 A156 156 0 0 1 376 156 Z" fill="#fff" opacity="0.22"/>
+    <path d="M256 256 L318 112 A156 156 0 0 1 376 156 Z" fill="#fff" opacity="0.22"/>
+    <!-- radar rings -->
+    <g fill="none" stroke-width="6">
+      <circle cx="256" cy="256" r="104" stroke="#000" stroke-opacity="0.18"/>
+    </g>
+    <!-- center band -->
+    <rect x="96" y="243" width="320" height="26" fill="#1c1c1e"/>
   </g>
   <!-- sweep arm -->
-  <path d="M256 256 L363 166" stroke="#1c1c1e" stroke-width="14" stroke-linecap="round"/>
-  <circle cx="256" cy="256" r="18" fill="#1c1c1e"/>
+  <path d="M256 256 L356 170" stroke="#1c1c1e" stroke-width="12" stroke-linecap="round"/>
   <!-- blip -->
-  <circle cx="300" cy="150" r="30" fill="#ff453a" opacity="0.25"/>
-  <circle cx="300" cy="150" r="16" fill="#ff453a"/>
+  <circle cx="306" cy="160" r="24" fill="#fff" opacity="0.3"/>
+  <circle cx="306" cy="160" r="12" fill="#fff"/>
+  <!-- center button = radar hub -->
+  <circle cx="256" cy="256" r="46" fill="#1c1c1e"/>
+  <circle cx="256" cy="256" r="30" fill="#f2f2f7"/>
+  <circle cx="256" cy="256" r="30" fill="none" stroke="#c7c7cc" stroke-width="2"/>
+  <circle cx="256" cy="256" r="18" fill="none" stroke="#8e8e93" stroke-width="3"/>
+  <circle cx="256" cy="256" r="6" fill="#8e8e93"/>
+  <!-- rim -->
+  <circle cx="256" cy="256" r="150" fill="none" stroke="#1c1c1e" stroke-width="10"/>
 </svg>
