@@ -90,6 +90,7 @@ main { padding: 6px 12px 24px; max-width: 720px; margin: 0 auto; }
 
 /* Card */
 .card {
+  position: relative;
   background: var(--card);
   border-radius: 16px;
   margin-bottom: 10px;
@@ -98,7 +99,13 @@ main { padding: 6px 12px 24px; max-width: 720px; margin: 0 auto; }
   border-left: 4px solid var(--cat);
 }
 .card-main { display: block; width: 100%; text-align: left; border: 0; background: none; color: inherit; font: inherit; padding: 12px 14px 12px 12px; cursor: pointer; }
-.card-top { display: flex; gap: 12px; align-items: flex-start; }
+.card-top { display: flex; gap: 12px; align-items: flex-start; padding-right: 40px; }
+.remind {
+  position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border-radius: 50%;
+  border: 0; background: color-mix(in srgb, var(--cat) 12%, var(--soft)); color: var(--cat);
+  display: grid; place-items: center; cursor: pointer;
+}
+.remind:active { transform: scale(.94); }
 .thumb {
   width: 64px; height: 64px; border-radius: 12px; flex: none; object-fit: cover;
   background: color-mix(in srgb, var(--cat) 16%, var(--soft));
@@ -187,7 +194,7 @@ main { padding: 6px 12px 24px; max-width: 720px; margin: 0 auto; }
 /* Settings sheet */
 .sheet {
   border: 0; padding: 0; width: min(520px, 100%); max-height: 85vh;
-  margin: auto auto 0; border-radius: 18px 18px 0 0;
+  inset: auto 0 0 0; margin: 0 auto; border-radius: 18px 18px 0 0;
   background: var(--card); color: var(--text);
 }
 .sheet::backdrop { background: rgba(0,0,0,.4); }
@@ -203,5 +210,21 @@ main { padding: 6px 12px 24px; max-width: 720px; margin: 0 auto; }
 .seg label { flex: 1; text-align: center; padding: 10px; border-radius: 10px; background: var(--soft); font-weight: 600; font-size: 0.9em; cursor: pointer; }
 .seg input { position: absolute; opacity: 0; pointer-events: none; }
 .seg label:has(input:checked) { background: var(--text); color: var(--bg); }
+
+/* Reminder sheet */
+.ropts { display: grid; gap: 8px; margin-top: 14px; }
+.ropt {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 12px 14px; border-radius: 12px; background: var(--soft); color: var(--text);
+  text-decoration: none; min-height: 52px;
+}
+.ropt-l { font-weight: 700; }
+.ropt-t { color: var(--muted); font-size: 0.88em; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.remind-name { margin: 4px 0 0; color: var(--muted); font-size: 0.9em; }
+.setup { margin-top: 16px; font-size: 0.88em; }
+.setup summary { color: var(--accent); font-weight: 600; cursor: pointer; min-height: 32px; }
+.setup ol { padding-left: 20px; margin: 8px 0 0; }
+.setup li { margin: 6px 0; }
+.setup code { background: var(--soft); padding: 1px 5px; border-radius: 5px; font-size: 0.92em; }
 
 @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }

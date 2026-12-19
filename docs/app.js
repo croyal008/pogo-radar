@@ -183,6 +183,7 @@
           ${sparse && ev.summary ? `<p class="summary">${esc(ev.summary)}</p>` : ""}
         </div>
       </button>
+      ${canRemind(ev) ? `<button class="remind" data-remind="${esc(ev.id)}" aria-label="Set a reminder for ${esc(ev.name)}">${BELL}</button>` : ""}
       <div class="details">${open ? detailsHTML(ev) : ""}</div>
     </article>`;
   }
@@ -230,6 +231,71 @@
     if (link) parts.push(`<a class="source" href="${esc(link)}" target="_blank" rel="noopener">Full details on Leek Duck ↗</a>`);
     return parts.join("");
   }
+
+  // ---------- reminders ----------
+  // A web app can't write to Reminders, so this hands the reminder to a small Apple
+  // Shortcut ("PoGo Reminder") that adds it to your Pokémon GO list.
+  const SHORTCUT = "PoGo Reminder";
+  const BELL = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-1.7 1.7a1 1 0 0 0 .7 1.7h16a1 1 0 0 0 .7-1.7z"/></svg>`;
+  const fmtDue = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+
+  function reminderOptions(ev, now = new Date()) {
+    const { phase, s, e } = timing(ev, now);
+    if (!s) return [];
+    const at = (d) => fmtTime.format(d);
+    const opts = [];
+    const add = (label, when, title) => { if (when > now && !opts.some((o) => +o.when === +when)) opts.push({ label, when, title }); };
+    if (phase === "soon") {
+      add("At start", s, `${ev.name} starts now (${at(s)})`);
+      add("15 min before", new Date(s - 15 * 60e3), `${ev.name} starts at ${at(s)}`);
+      add("1 hour before", new Date(s - 3600e3), `${ev.name} starts at ${at(s)}`);
+      const morning = new Date(s.getFullYear(), s.getMonth(), s.getDate(), 9, 0);
+      if (s - morning >= 2 * 3600e3) add("Morning of", morning, `${ev.name} today at ${at(s)}`);
+      const dayBefore = new Date(s.getFullYear(), s.getMonth(), s.getDate() - 1, 19, 0);
+      if (s - now > 24 * 3600e3) add("Night before", dayBefore, `${ev.name} tomorrow at ${at(s)}`);
+    }
+    if (phase !== "ended" && e - s > 2 * 3600e3) {
+      add("1 hour before end", new Date(e - 3600e3), `${ev.name} ${ev.endLabel ? "claim by" : "ends at"} ${at(e)}`);
+      if (e - s > 36 * 3600e3) {
+        const lastMorning = new Date(e.getFullYear(), e.getMonth(), e.getDate(), 9, 0);
+        if (e - lastMorning >= 2 * 3600e3) add("Last day, morning", lastMorning, `Last day of ${ev.name} (ends ${at(e)})`);
+      }
+    }
+    return opts.sort((a, b) => a.when - b.when);
+  }
+  function canRemind(ev) { return reminderOptions(ev).length > 0; }
+
+  function reminderNotes(ev) {
+    const { s, e } = timing(ev);
+    const lines = [];
+    if (s) lines.push(sameDay(s, e) ? `${day(s)} · ${fmtTime.format(s)} – ${fmtTime.format(e)}` : `${day(s)}, ${fmtTime.format(s)} → ${day(e)}, ${fmtTime.format(e)}`);
+    const b = shortBonuses(ev).slice(0, 4).map((x) => x.text);
+    if (b.length) lines.push("Bonuses: " + b.join("; "));
+    if (ev.shiny && ev.shiny.debut && ev.shiny.names.length) lines.push("Shiny debut: " + ev.shiny.names.slice(0, 3).join(", "));
+    if (safeUrl(ev.link)) lines.push(ev.link);
+    return lines.join("\n");
+  }
+
+  function shortcutUrl(ev, opt) {
+    const payload = { title: opt.title, due: fmtDue.format(opt.when).replace(",  ", ", "), notes: reminderNotes(ev) };
+    return `shortcuts://run-shortcut?name=${encodeURIComponent(SHORTCUT)}&input=text&text=${encodeURIComponent(JSON.stringify(payload))}`;
+  }
+
+  const rdlg = $("#remind");
+  function openReminder(ev) {
+    const opts = reminderOptions(ev);
+    $("#remind-name").textContent = ev.name;
+    $("#remind-opts").innerHTML = opts.map((o, i) => `<a class="ropt" href="${esc(shortcutUrl(ev, o))}" data-i="${i}">
+        <span class="ropt-l">${esc(o.label)}</span><span class="ropt-t">${esc(day(o.when))} · ${esc(fmtTime.format(o.when))}</span></a>`).join("");
+    $("#setup").open = !store.get("shortcutReady", false);
+    if (rdlg.showModal) rdlg.showModal(); else rdlg.setAttribute("open", "");
+  }
+  $("#remind-opts").addEventListener("click", (e) => {
+    if (!e.target.closest(".ropt")) return;
+    store.set("shortcutReady", true);
+    setTimeout(() => rdlg.close(), 300);
+  });
+  rdlg.addEventListener("click", (e) => { if (e.target === rdlg) rdlg.close(); });
 
   // ---------- list ----------
   function visible() {
@@ -322,6 +388,12 @@
   });
 
   $("#list").addEventListener("click", (e) => {
+    const bell = e.target.closest("[data-remind]");
+    if (bell) {
+      const ev = state.events.find((x) => x.id === bell.dataset.remind);
+      if (ev) openReminder(ev);
+      return;
+    }
     const btn = e.target.closest(".card-main");
     if (!btn) return;
     const card = btn.closest(".card");

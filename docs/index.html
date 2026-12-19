@@ -55,6 +55,30 @@
     </form>
   </dialog>
 
+  <dialog id="remind" class="sheet">
+    <form method="dialog">
+      <div class="sheet-head">
+        <h2>Remind me</h2>
+        <button class="done" value="cancel">Cancel</button>
+      </div>
+      <p id="remind-name" class="remind-name"></p>
+      <div id="remind-opts" class="ropts"></div>
+      <details id="setup" class="setup">
+        <summary>First time? Set up the reminder shortcut</summary>
+        <p>A one-time, two-minute setup in Apple’s Shortcuts app lets this button add reminders to your Pokémon GO list.</p>
+        <ol>
+          <li>Open <b>Shortcuts</b>, tap <b>+</b>, and name the shortcut <code>PoGo Reminder</code> (exactly).</li>
+          <li>Add <b>Get Dictionary from Input</b>. Make sure it reads “from <b>Shortcut Input</b>”.</li>
+          <li>Add <b>Get Dictionary Value</b>: Get <b>Value</b> for key <code>title</code> in <b>Dictionary</b>.</li>
+          <li>Add another <b>Get Dictionary Value</b> for key <code>due</code>, and a third for key <code>notes</code>.</li>
+          <li>Add <b>Add New Reminder</b>. Tap “Reminder” and pick the first <b>Dictionary Value</b> (title). Tap the list and choose your <b>Pokémon GO</b> list.</li>
+          <li>Tap the arrow on that action. Turn on <b>Remind Me</b> → <b>At Time</b>, set the time to the second Dictionary Value (due), and set <b>Notes</b> to the third (notes).</li>
+          <li>Tap <b>Done</b>. Now pick a time above: Shortcuts opens for a moment, adds the reminder, and you can swipe back here.</li>
+        </ol>
+      </details>
+    </form>
+  </dialog>
+
   <script src="app.js"></script>
 </body>
 </html>
