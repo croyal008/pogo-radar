@@ -97,7 +97,7 @@
   function renderControls() {
     for (const b of document.querySelectorAll(".mode button")) b.setAttribute("aria-selected", String(b.dataset.mode === state.mode));
     $("#type-chips").innerHTML = [`<button class="chip" data-type="" aria-pressed="${!state.type}">All types</button>`]
-      .concat(R.TYPES.map((t) => `<button class="chip tchip" data-type="${t}" style="--tc:${TYPE_COLOR[t]}" aria-pressed="${state.type === t}"><span class="tdot"></span>${t}</button>`))
+      .concat(R.TYPES.map((t) => `<button class="chip tchip" data-type="${t}" style="--tc:${TYPE_COLOR[t]}" aria-pressed="${state.type === t}"><img class="ticon" src="icons/types/${t.toLowerCase()}.png" alt="" width="22" height="22">${t}</button>`))
       .join("");
     let filters;
     if (state.mode === "raid") {

@@ -1,6 +1,6 @@
 // Keeps the app working offline: the app itself is cached, and the latest
 // brief is fetched fresh when online, falling back to the last saved copy.
-const CACHE = "pogo-radar-v5";
+const CACHE = "pogo-radar-v6";
 const SHELL = ["./", "index.html", "style.css", "app.js", "manifest.webmanifest", "icons/icon-192.png", "rank.js", "rankings.js"];
 
 self.addEventListener("install", (e) => {
