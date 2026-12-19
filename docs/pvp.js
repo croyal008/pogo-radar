@@ -144,8 +144,8 @@
     const pv = state.rank[lg].get(p.id);
     const name = P.LEAGUES[lg].name;
     const pvHTML = pv
-      ? `<div class="lg-pv"><span class="pv-tag">PvPoke #${pv.rank}</span> <span class="pv-score">score ${pv.score.toFixed(1)}</span><div class="rk-moves">${movesHTML(p, pv.moves)}</div></div>`
-      : `<div class="lg-pv muted">Not in PvPoke’s ${name} rankings.</div>`;
+      ? `<div class="lg-pv"><span class="pv-tag">PvPoke moveset</span><div class="rk-moves">${movesHTML(p, pv.moves)}</div></div>`
+      : "";
     if (r.tooHigh) {
       return `<section class="lg lg-${lg}" id="lg-${lg}"><h3>${name}</h3><p class="lg-note">Too strong: over ${fmt(P.LEAGUES[lg].cap)} CP even at level 1.</p>${pvHTML}</section>`;
     }
@@ -198,8 +198,12 @@
           <div>
             <div class="rk-name ivc-name">${esc(plainName(p))}${shadowBadge(p)}</div>
             <div>${p.t.map(typePill).join(" ")}</div>
-            <div class="rk-moves">Base ${p.s[0]} Atk · ${p.s[1]} Def · ${p.s[2]} HP</div>
+            <div class="rk-moves" title="Base Attack / Defense / HP">Base ${p.s[0]} / ${p.s[1]} / ${p.s[2]}</div>
           </div>
+          <dl class="pvr" aria-label="PvPoke ranks">
+            <dt>PvPoke</dt>
+            ${LG.map((lg) => { const r = state.rank[lg].get(p.id); return `<div class="pvr-${lg}"><span>${SHORT[lg]}</span><b>${r ? "#" + r.rank : "–"}</b></div>`; }).join("")}
+          </dl>
         </div>
         <div class="ivs">${ivInput(0, "Attack")}${ivInput(1, "Defense")}${ivInput(2, "HP")}</div>
         <div class="recap" id="pvp-recap">${recapHTML(p)}</div>
