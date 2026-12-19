@@ -64,6 +64,31 @@
     </footer>
   </div>
 
+  <div id="view-pvp" class="view" hidden>
+    <header class="top">
+      <div class="top-row">
+        <div>
+          <h1>Battle League</h1>
+          <p id="pvp-sub" class="updated">PvPoke rankings · tap a Pokémon to check its IVs</p>
+        </div>
+      </div>
+      <div class="seg mode league" role="tablist" aria-label="League">
+        <button role="tab" data-league="great" aria-selected="true">Great</button>
+        <button role="tab" data-league="ultra" aria-selected="false">Ultra</button>
+        <button role="tab" data-league="master" aria-selected="false">Master</button>
+      </div>
+      <div class="searchrow">
+        <input id="pvp-search" type="search" placeholder="Search Pokémon to check IVs" autocomplete="off" aria-label="Search Pokémon">
+      </div>
+      <nav id="pvp-types" class="chips types" aria-label="Type"></nav>
+    </header>
+    <main id="pvp-main" aria-live="polite"><p class="empty">Loading Battle League data…</p></main>
+    <footer class="foot" id="pvp-foot">
+      Rankings and movesets from <a href="https://pvpoke.com/rankings/" target="_blank" rel="noopener">PvPoke</a> (overall score, open league).
+      IV ranks compare stat product (Attack × Defense × HP at the best level under the CP cap) across all 4,096 IV combinations.
+    </footer>
+  </div>
+
   <nav class="tabbar" aria-label="Sections">
     <button data-tab="events" aria-current="page">
       <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2zm-2 7v10h14V9zm2 2h4v4H7z"/></svg>
@@ -73,7 +98,11 @@
       <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M4 13h4v8H4zm6-6h4v14h-4zm6 3h4v11h-4z"/></svg>
       Rankings
     </button>
-  </nav>
+      <button data-tab="pvp">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm7.9 11h-4.1a4 4 0 0 1-7.6 0H4.1a8 8 0 0 0 15.8 0zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0-6a8 8 0 0 0-7.9 7h4.1a4 4 0 0 1 7.6 0h4.1A8 8 0 0 0 12 4z"/></svg>
+      Battle
+    </button>
+</nav>
 
   <dialog id="mon" class="sheet mon-sheet">
     <form method="dialog">
@@ -130,5 +159,7 @@
   <script src="app.js"></script>
   <script src="rank.js"></script>
   <script src="rankings.js"></script>
+  <script src="pvp-core.js"></script>
+  <script src="pvp.js"></script>
 </body>
 </html>

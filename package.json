@@ -4,7 +4,7 @@
   "description": "Pokémon GO events at a glance, built from Leek Duck.",
   "scripts": {
     "build": "node scripts/build_events.js",
-    "test": "node tests/test_extract.js && node tests/test_rank.js"
+    "test": "node tests/test_extract.js && node tests/test_rank.js && node tests/test_pvp.js"
   },
   "dependencies": {
     "linkedom": "^0.18.0"

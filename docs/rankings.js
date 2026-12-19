@@ -29,7 +29,7 @@
   };
 
   // ---------- tabs ----------
-  const tabs = { events: $("#view-events"), rank: $("#view-rank") };
+  const tabs = { events: $("#view-events"), rank: $("#view-rank"), pvp: $("#view-pvp") };
   const scrollPos = {};
   let current = "events";
   function showTab(name, save = true) {
@@ -42,6 +42,7 @@
     if (save) store.set("tab", name);
     window.scrollTo(0, scrollPos[name] || 0);
     if (name === "rank") ensureData();
+    if (name === "pvp" && window.PvPTab) window.PvPTab.show();
   }
   document.querySelector(".tabbar").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-tab]");
@@ -95,7 +96,7 @@
 
   // ---------- controls ----------
   function renderControls() {
-    for (const b of document.querySelectorAll(".mode button")) b.setAttribute("aria-selected", String(b.dataset.mode === state.mode));
+    for (const b of document.querySelectorAll("#view-rank .mode button")) b.setAttribute("aria-selected", String(b.dataset.mode === state.mode));
     $("#type-chips").innerHTML = [`<button class="chip" data-type="" aria-pressed="${!state.type}">All types</button>`]
       .concat(R.TYPES.map((t) => `<button class="chip tchip" data-type="${t}" style="--tc:${TYPE_COLOR[t]}" aria-pressed="${state.type === t}"><img class="ticon" src="icons/types/${t.toLowerCase()}.png" alt="" width="22" height="22">${t}</button>`))
       .join("");
@@ -283,5 +284,5 @@
     img.replaceWith(s);
   }, true);
 
-  showTab(location.hash === "#rankings" ? "rank" : store.get("tab", "events"), false);
+  showTab(location.hash === "#rankings" ? "rank" : location.hash === "#battle" ? "pvp" : store.get("tab", "events"), false);
 }

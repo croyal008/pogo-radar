@@ -1,0 +1,22 @@
+"use strict";
+const assert = require("assert");
+const P = require("../docs/pvp-core.js");
+const d = require("../docs/data/pvp.json");
+const mon = (id) => d.pokemon.find((p) => p.id === id);
+assert.strictEqual(d.cpm.length, 101);
+assert(Math.abs(d.cpm[78] - 0.7903) < 1e-4, "level 40");
+const med = mon("medicham");
+const r = P.check("medicham", med.s, [15, 15, 15], "great", d.cpm);
+assert.deepStrictEqual(r.top.iv, [5, 15, 14]); assert.strictEqual(r.top.level, 50);
+assert(r.rank > 1 && r.me.cp <= 1500);
+const t = P.check("medicham", med.s, [5, 15, 14], "great", d.cpm);
+assert.strictEqual(t.rank, 1); assert.strictEqual(t.total, 4096);
+const m = P.check("mewtwo", mon("mewtwo").s, [15, 15, 15], "master", d.cpm);
+assert.strictEqual(m.rank, 1); assert.strictEqual(m.me.cp, 4724); assert.strictEqual(m.me.level, 50);
+const f = P.check("medicham", med.s, [15, 15, 15], "great", d.cpm, { floor: 10 });
+assert.strictEqual(f.total, 216);
+// Azumarill's well-known Great League rank 1
+const az = P.check("azumarill", mon("azumarill").s, [0, 15, 15], "great", d.cpm);
+assert.strictEqual(az.rank, 1); assert.strictEqual(az.me.level, 45.5);
+assert(d.rankings.great.length > 500 && d.rankings.great[0][2].length === 3);
+console.log("ok pvp");

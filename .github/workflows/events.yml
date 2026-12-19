@@ -40,6 +40,10 @@ jobs:
         continue-on-error: true
         run: node scripts/build_pokemon.js
 
+      - name: Update Battle League data (PvPoke)
+        continue-on-error: true
+        run: node scripts/build_pvp.js
+
       - name: Save
         run: |
           if git diff --quiet -- docs/data; then
