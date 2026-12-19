@@ -407,8 +407,9 @@ body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 .lg { scroll-margin-top: 12px; }
 .ivc-head { grid-template-columns: 56px minmax(0, 1fr) auto; }
 .pvr { margin: 0; display: grid; gap: 1px; align-self: start; text-align: right; font-size: 0.72em; font-variant-numeric: tabular-nums; }
-.pvr dt { font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; font-size: 0.9em; }
-.pvr div { display: flex; justify-content: flex-end; gap: 6px; }
+.pvr .pvr-h { display: block; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; font-size: 0.9em; }
+.pvr > [class^="pvr-"]:not(.pvr-h) { display: flex; justify-content: flex-end; gap: 6px; }
 .pvr span { color: var(--muted); font-weight: 600; }
 .pvr b { min-width: 2.6em; }
 .pvr-great b { color: #2563eb; } .pvr-ultra b { color: #ca8a04; } .pvr-master b { color: #7c3aed; }
+.rk .pvr { min-width: 84px; }

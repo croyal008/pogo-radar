@@ -18,6 +18,7 @@
   const FLOORS = [[0, "Any"], [1, "Good friend"], [4, "Weather boost"], [5, "Best friend"], [10, "Raid · Egg · Research"], [12, "Lucky"]];
   const LG = ["great", "ultra", "master"];
   const PAGE = 50;
+  const SHORT = { great: "Great", ultra: "Ultra", master: "Master" };
 
   const state = {
     d: null, byId: null, rank: {},
@@ -107,6 +108,13 @@
     if (state.type) rows = rows.filter((x) => x.p.t.includes(state.type));
     return rows;
   }
+  // PvPoke's rank in each league, as small text (search rows use spans: they sit inside a button)
+  function pvRanks(p, tag) {
+    return `<${tag} class="pvr" aria-label="PvPoke ranks"><${tag} class="pvr-h">PvPoke</${tag}>${LG.map((lg) => {
+      const r = state.rank[lg].get(p.id);
+      return `<${tag} class="pvr-${lg}"><span>${SHORT[lg]}</span><b>${r ? "#" + r.rank : "–"}</b></${tag}>`;
+    }).join("")}</${tag}>`;
+  }
   function rowHTML({ p, r }) {
     return `<button class="rk" data-id="${esc(p.id)}">
       <span class="rk-n">${r ? r.rank : "–"}</span>
@@ -116,7 +124,7 @@
         <span>${p.t.map(typePill).join(" ")}</span>
         ${r ? `<span class="rk-moves">${movesHTML(p, r.moves)}</span>` : `<span class="rk-moves">Not ranked in ${P.LEAGUES[state.league].name}</span>`}
       </span>
-      <span class="rk-val">${r ? `<b>${r.score.toFixed(1)}</b><small>score</small>` : ""}</span>
+      ${state.q.trim() ? pvRanks(p, "span") : `<span class="rk-val">${r ? `<b>${r.score.toFixed(1)}</b><small>score</small>` : ""}</span>`}
     </button>`;
   }
   function renderList() {
@@ -170,7 +178,6 @@
       ${pvHTML}
     </section>`;
   }
-  const SHORT = { great: "Great", ultra: "Ultra", master: "Master" };
   function recapHTML(p) {
     return LG.map((lg) => {
       const r = P.check(p.id, p.s, state.iv, lg, state.d.cpm, { buddy: state.buddy, floor: state.floor });
@@ -200,10 +207,7 @@
             <div>${p.t.map(typePill).join(" ")}</div>
             <div class="rk-moves" title="Base Attack / Defense / HP">Base ${p.s[0]} / ${p.s[1]} / ${p.s[2]}</div>
           </div>
-          <dl class="pvr" aria-label="PvPoke ranks">
-            <dt>PvPoke</dt>
-            ${LG.map((lg) => { const r = state.rank[lg].get(p.id); return `<div class="pvr-${lg}"><span>${SHORT[lg]}</span><b>${r ? "#" + r.rank : "–"}</b></div>`; }).join("")}
-          </dl>
+          ${pvRanks(p, "div")}
         </div>
         <div class="ivs">${ivInput(0, "Attack")}${ivInput(1, "Defense")}${ivInput(2, "HP")}</div>
         <div class="recap" id="pvp-recap">${recapHTML(p)}</div>
