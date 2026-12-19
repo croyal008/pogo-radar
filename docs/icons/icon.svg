@@ -1,5 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
+    <!-- the soft dark gradient iOS puts behind app icons in Dark mode -->
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#313133"/><stop offset="1" stop-color="#141415"/>
+    </linearGradient>
     <clipPath id="disc"><circle cx="256" cy="256" r="150"/></clipPath>
     <linearGradient id="red" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#ff5a4e"/><stop offset="1" stop-color="#e0302a"/>
@@ -8,9 +12,7 @@
       <stop offset="0" stop-color="#f2f2f7"/><stop offset="1" stop-color="#c7c7cc"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" fill="#000"/>
-  <!-- back plate (Daily Brief style) -->
-  <circle cx="276" cy="270" r="150" fill="#3a3a3c"/>
+  <rect width="512" height="512" fill="url(#bg)"/>
   <g clip-path="url(#disc)">
     <rect x="96" y="96" width="320" height="160" fill="url(#red)"/>
     <rect x="96" y="256" width="320" height="160" fill="url(#white)"/>
