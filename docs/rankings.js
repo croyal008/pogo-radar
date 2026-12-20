@@ -412,6 +412,7 @@
     return rows.join("") + `<p class="mxnote">Damage at Max Move level 3, level 40 perfect IVs, against a typical boss. ★ = Elite TM fast move.</p>`;
   }
 
+  const maxTypeCache = new Map();
   function openMon(name, shadow, gmax) {
     const d = state.data;
     const p = d.pokemon.find((x) => x.name === name);
@@ -437,10 +438,18 @@
     if (p.dmax || p.gmax) {
       const atk = R.maxAttackers(d.pokemon, d.moves, { gmax: true });
       const mine = atk.filter((r) => r.p === p);
+      // Its rank among attackers of each type it can hit with (other than its best move's type)
+      const fastTypes = [...new Set(p.fm.concat(p.efm || []).map((n) => d.moves.fast[n] && d.moves.fast[n].type).filter(Boolean))];
+      const bestTypes = new Set(mine.map((r) => r.best.type));
+      const maxTypeRanks = fastTypes.filter((t) => !bestTypes.has(t)).map((t) => {
+        if (!maxTypeCache.has(t)) maxTypeCache.set(t, R.maxAttackers(d.pokemon, d.moves, { type: t, gmax: true }));
+        return { t, r: maxTypeCache.get(t).find((r) => r.p === p) };
+      }).filter((x) => x.r && x.r.rank <= 50).sort((a, b) => a.r.rank - b.r.rank);
       const tank = R.maxDefenders(d.pokemon, d.moves, { role: "tank" }).find((r) => r.p === p);
       const heal = R.maxDefenders(d.pokemon, d.moves, { role: "healer" }).find((r) => r.p === p);
       maxHTML = `<section class="ms"><h4>Max Battles</h4>
         <div class="kv">${mine.map((r) => `<div><span>${r.gmax ? "Gigantamax attacker" : "Dynamax attacker"}</span><b>#${r.rank}</b><em>${typePill(r.best.type)} ${esc(r.best.move)} · ${r.best.dmg} dmg</em></div>`).join("")}
+        ${maxTypeRanks.map((x) => `<div><span>${typePill(x.t)} Max attacker</span><b>#${x.r.rank}</b><em>${esc(x.r.best.move)} · ${x.r.best.dmg} dmg</em></div>`).join("")}
         ${tank ? `<div><span>Tank</span><b>#${tank.rank}</b><em>bulk ${Math.round(tank.score)}</em></div>` : ""}
         ${heal ? `<div><span>Healer</span><b>#${heal.rank}</b><em>${heal.best.hp} HP</em></div>` : ""}</div>
         <h4>Max Moves</h4><div class="maxmv">${maxMovesHTML(p, d)}</div></section>`;
