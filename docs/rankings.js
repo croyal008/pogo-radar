@@ -32,8 +32,9 @@
     extras: null, events: null,
   };
   if (!["raid", "max"].includes(state.mode)) state.mode = "raid";
-  state.xmode = store.get("ev.x", "events");      // Events tab section: events | boss | rocket
-  if (!["events", "boss", "rocket"].includes(state.xmode)) state.xmode = "events";
+  state.xmode = store.get("ev.x", "events");      // Events tab section: events | boss | rocket | eggs | research
+  if (!["events", "boss", "rocket", "eggs", "research"].includes(state.xmode)) state.xmode = "events";
+  state.xq = "";
 
   // ---------- tabs ----------
   const tabs = { events: $("#view-events"), rank: $("#view-rank"), pvp: $("#view-pvp") };
@@ -103,7 +104,7 @@
     if (!state.byName || !name) return null;
     const n = name.replace(/\s+/g, " ").trim();
     return state.byName.get(n) || state.byName.get(n.replace(/^(Mega|Shadow|Dynamax|Gigantamax) /, "")) ||
-      state.data.pokemon.find((p) => p.name.startsWith(n + " (")) || null;
+      state.data.pokemon.find((p) => p.name.startsWith(n + " (")) || state.byName.get(n.replace(/ \((Male|Female|Normal)\)$/, "")) || null;
   }
 
   // Bosses to show: Leek Duck's current raid bosses, Shadow raids running now, and Max Battle
@@ -216,7 +217,14 @@
     }
     X.filters.innerHTML = filters;
     X.filters.hidden = !on || !filters;
-    $("#ev-xfoot").textContent = state.xmode === "rocket"
+    const searchable = state.xmode === "eggs" || state.xmode === "research";
+    $("#ev-xsearch").hidden = !searchable;
+    if (searchable) $("#ev-xq").placeholder = state.xmode === "eggs" ? "Find a Pokémon" : "Find a task or reward";
+    $("#ev-xfoot").textContent = state.xmode === "eggs"
+      ? "Egg hatches from Leek Duck for the current season. Egg dots show how often each one hatches: more dots, more common. ✦ = can be Shiny."
+      : state.xmode === "research"
+      ? "Field Research tasks and rewards from Leek Duck. Tap a Pokémon to see how it ranks. ✦ = can be Shiny."
+      : state.xmode === "rocket"
       ? "Lineups from Leek Duck. The type beside each slot hits most of its Pokémon super effectively; suggestions are strong attackers of those types (Mega Evolution can't be used against Team GO Rocket)."
       : state.boss && state.boss.kind === "max"
         ? "Attackers: damage of one level-3 Max Move against this boss, type effectiveness included. Tanks: bulk divided by how hard the boss's moves hit them. Level 40, perfect IVs. An estimate, not a simulation."
@@ -225,6 +233,8 @@
   function renderX() {
     renderXControls();
     if (state.xmode === "events") return;
+    if (state.xmode === "eggs") return renderEggs();
+    if (state.xmode === "research") return renderResearch();
     if (!state.data) { X.list.innerHTML = `<p class="empty">Loading…</p>`; ensureData(); return; }
     if (state.xmode === "rocket") return renderRocket();
     if (!state.boss) return renderBosses();
@@ -233,8 +243,50 @@
   function setX(mode) {
     state.xmode = mode; store.set("ev.x", mode);
     if (mode === "boss") state.boss = null;
+    if (state.xq) { state.xq = ""; $("#ev-xq").value = ""; }
     renderX(); window.scrollTo(0, 0);
   }
+
+
+  // ---------- Events tab: Eggs and Research ----------
+  const EGG_COLORS = { 1: "#f5a3c7", 2: "#7bc96f", 5: "#f2a23a", 7: "#e6c229", 10: "#9b6bd6", 12: "#d9443f" };
+  const ldImg = (src, alt, cls) => (/^https:\/\//.test(src || "") ? `<img class="${cls}" src="${esc(src)}" alt="${esc(alt)}" loading="lazy">` : `<span class="rk-fb">${esc((alt || "?").slice(0, 2))}</span>`);
+  const qMatch = (s) => !state.xq || s.toLowerCase().includes(state.xq);
+  function renderEggs() {
+    const box = X.list;
+    if (!state.extras) { box.innerHTML = `<p class="empty">Loading eggs…</p>`; loadExtras(); return; }
+    const groups = (state.extras.eggs || []).map((g) => ({ ...g, mons: g.mons.filter((m) => qMatch(m.name)) })).filter((g) => g.mons.length);
+    if (!groups.length) { box.innerHTML = `<p class="empty">${state.xq ? "No egg hatches that one right now." : "No egg list yet. It fills in with the next update."}</p>`; return; }
+    const most = Math.max(1, ...groups.flatMap((g) => g.mons.map((m) => m.rarity || 0)));
+    box.innerHTML = groups.map((g) => `<section class="eggs" style="--egg:${EGG_COLORS[g.km] || "#94a3b8"}">
+      <div class="eggs-h"><svg class="egg-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2c3.5 0 7 6 7 11a7 7 0 0 1-14 0c0-5 3.5-11 7-11z"/></svg><b>${esc(g.label)}</b>${g.note ? `<span>${esc(g.note)}</span>` : ""}<small>${g.mons.length}</small></div>
+      <div class="egg-grid">${g.mons.map((m) => `<button class="egg-mon" data-mon="${esc(m.name)}">${ldImg(m.img, m.name, "egg-img")}<span class="egg-n">${esc(m.name)}${m.shiny ? `<span class="shiny-dot" title="Can be Shiny">✦</span>` : ""}</span><span class="egg-r" title="How common">${"●".repeat(Math.min(m.rarity || 1, most))}</span></button>`).join("")}</div>
+    </section>`).join("");
+  }
+  function endLabel(iso) {
+    const d = new Date(iso);
+    if (isNaN(d)) return "";
+    return "Ends " + d.toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  }
+  function renderResearch() {
+    const box = X.list;
+    if (!state.extras) { box.innerHTML = `<p class="empty">Loading research…</p>`; loadExtras(); return; }
+    const cats = (state.extras.research || []).map((c) => ({
+      ...c,
+      tasks: c.tasks.filter((t) => qMatch(t.text) || t.rewards.some((r) => qMatch(r.name))),
+    })).filter((c) => c.tasks.length && !(c.end && new Date(c.end) < new Date()));
+    if (!cats.length) { box.innerHTML = `<p class="empty">${state.xq ? "No task matches that." : "No research list yet. It fills in with the next update."}</p>`; return; }
+    box.innerHTML = cats.map((c) => `<section class="research${c.event ? " research-event" : ""}">
+      <div class="res-h"><b>${esc(c.title)}</b>${c.event && c.end ? `<span class="res-end">${esc(endLabel(c.end))}</span>` : ""}</div>
+      ${c.tasks.map((t) => `<div class="task"><div class="task-t">${esc(t.text)}</div><div class="task-r">${t.rewards.map((r) => r.type === "encounter"
+        ? `<button class="rw rw-mon" data-mon="${esc(r.name)}">${ldImg(r.img, r.name, "rw-img")}<span>${esc(r.name)}${r.shiny ? `<span class="shiny-dot" title="Can be Shiny">✦</span>` : ""}</span></button>`
+        : `<span class="rw rw-item">${ldImg(r.img, r.name, "rw-img")}<span>${esc(r.name)}${r.qty > 1 ? ` ×${r.qty.toLocaleString()}` : ""}</span></span>`).join("")}</div></div>`).join("")}
+    </section>`).join("");
+  }
+  $("#ev-xq").addEventListener("input", (e) => {
+    state.xq = e.target.value.trim().toLowerCase();
+    if (state.xmode === "eggs") renderEggs(); else if (state.xmode === "research") renderResearch();
+  });
 
   function rowHTML(r, mx = null) {
     const p = r.p;
@@ -541,7 +593,7 @@
     const bb = e.target.closest("button[data-boss]");
     if (bb) { openBoss(JSON.parse(bb.dataset.boss)); return; }
     const rm = e.target.closest("button[data-mon]");
-    if (rm) { const p = findMon(rm.dataset.mon); if (p) openMon(p.name, false, false); return; }
+    if (rm) { Promise.resolve(ensureData()).then(() => { const p = findMon(rm.dataset.mon); if (p) openMon(p.name, false, false); }); return; }
     const row = e.target.closest(".rk[data-key]");
     if (row) { const [name, sh, gm] = row.dataset.key.split("|"); openMon(name, sh === "1", gm === "1"); }
   });
