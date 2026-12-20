@@ -304,7 +304,14 @@
   // Shortcut ("PoGo Reminder") that adds it to your Pokémon GO list.
   const SHORTCUT = "PoGo Reminder";
   const BELL = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-1.7 1.7a1 1 0 0 0 .7 1.7h16a1 1 0 0 0 .7-1.7z"/></svg>`;
-  const fmtDue = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+
+  // "December 23, 2026 5:00 AM": built by hand so it never picks up an "at" or odd spaces
+  // from the phone's date formatting, which Shortcuts can't read as a date
+  function dueText(d) {
+    const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const h = d.getHours() % 12 || 12;
+    return `${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()} ${h}:${String(d.getMinutes()).padStart(2, "0")} ${d.getHours() < 12 ? "AM" : "PM"}`;
+  }
 
   function reminderOptions(ev, now = new Date()) {
     const { phase, s, e } = timing(ev, now);
@@ -345,7 +352,7 @@
   }
 
   function shortcutUrl(ev, opt) {
-    const payload = { title: opt.title, due: fmtDue.format(opt.when).replace(",  ", ", "), notes: reminderNotes(ev), url: safeUrl(ev.link) ? ev.link : "" };
+    const payload = { title: opt.title, due: dueText(opt.when), notes: reminderNotes(ev), url: safeUrl(ev.link) ? ev.link : "" };
     return `shortcuts://run-shortcut?name=${encodeURIComponent(SHORTCUT)}&input=text&text=${encodeURIComponent(JSON.stringify(payload))}`;
   }
 
