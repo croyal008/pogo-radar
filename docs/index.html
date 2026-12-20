@@ -28,15 +28,23 @@
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4L10.6 6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.7h4l.4-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
       </button>
     </div>
+    <div class="seg mode evmode" role="tablist" aria-label="Section">
+      <button role="tab" data-x="events" aria-selected="true">Events</button>
+      <button role="tab" data-x="boss" aria-selected="false">Bosses</button>
+      <button role="tab" data-x="rocket" aria-selected="false">Rocket</button>
+    </div>
     <nav id="chips" class="chips" aria-label="Event types"></nav>
+    <nav id="ev-filters" class="chips filters" aria-label="Filters" hidden></nav>
   </header>
 
   <main id="list" aria-live="polite"></main>
+  <main id="ev-x" hidden></main>
 
-  <footer class="foot">
+  <footer class="foot" id="ev-foot">
     Event info from <a href="https://leekduck.com/events/" target="_blank" rel="noopener">Leek Duck</a>.
     Shiny odds are community estimates.
   </footer>
+  <footer class="foot" id="ev-xfoot" hidden></footer>
   </div>
 
   <div id="view-rank" class="view" hidden>
@@ -49,11 +57,9 @@
       </div>
       <div class="seg mode" role="tablist" aria-label="Battle type">
         <button role="tab" data-mode="raid" aria-selected="true">Raids</button>
-        <button role="tab" data-mode="max" aria-selected="false">Max</button>
-        <button role="tab" data-mode="boss" aria-selected="false">Bosses</button>
-        <button role="tab" data-mode="rocket" aria-selected="false">Rocket</button>
+        <button role="tab" data-mode="max" aria-selected="false">Max Battles</button>
       </div>
-      <div class="searchrow" id="rank-searchrow">
+      <div class="searchrow">
         <input id="rank-search" type="search" placeholder="Search Pokémon" autocomplete="off" aria-label="Search Pokémon">
       </div>
       <nav id="type-chips" class="chips types" aria-label="Type"></nav>

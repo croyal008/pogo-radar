@@ -31,7 +31,9 @@
     rocketFilter: store.get("rk.rocket", "all"), // all | leaders | grunts
     extras: null, events: null,
   };
-  if (!["raid", "max", "boss", "rocket"].includes(state.mode)) state.mode = "raid";
+  if (!["raid", "max"].includes(state.mode)) state.mode = "raid";
+  state.xmode = store.get("ev.x", "events");      // Events tab section: events | boss | rocket
+  if (!["events", "boss", "rocket"].includes(state.xmode)) state.xmode = "events";
 
   // ---------- tabs ----------
   const tabs = { events: $("#view-events"), rank: $("#view-rank"), pvp: $("#view-pvp") };
@@ -78,7 +80,7 @@
     if (state.data || loading) return loading;
     loading = fetch("data/pokemon.json", { cache: "no-cache" })
       .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then((d) => { state.data = d; state.byName = new Map(d.pokemon.map((p) => [p.name, p])); renderControls(); render(); return loadExtras(); })
+      .then((d) => { state.data = d; state.byName = new Map(d.pokemon.map((p) => [p.name, p])); renderControls(); render(); renderX(); return loadExtras(); })
       .catch(() => { $("#rank-list").innerHTML = `<p class="empty">Couldn’t load Pokémon data. Check your connection and reopen the tab.</p>`; loading = null; });
     return loading;
   }
@@ -90,7 +92,7 @@
     extrasLoading = Promise.all([get("data/extras.json"), get("data/events.json")]).then(([x, ev]) => {
       state.extras = x || { raids: [], rocket: [] };
       state.events = (ev && ev.events) || [];
-      if (state.mode === "boss" || state.mode === "rocket") render();
+      renderX();
       return state.extras;
     });
     return extrasLoading;
@@ -130,7 +132,20 @@
     }
     if (shadow.length) groups.push({ title: "Shadow Raids", items: shadow });
     if (max.length) groups.push({ title: "Max Battles this week", items: max });
-    return groups;
+    // Big raids first, then Max Battles, then the small tiers
+    const rank = (g) => (/5-star|five/i.test(g.title) ? 0 : /mega/i.test(g.title) ? 1 : /shadow/i.test(g.title) ? 2 : /max/i.test(g.title) ? 3 : /3-star/i.test(g.title) ? 4 : 5);
+    return groups.sort((a, b) => rank(a) - rank(b));
+  }
+
+  function bossRows() {
+    const d = state.data, b = state.boss, p = findMon(b.name);
+    const k2 = JSON.stringify([b, state.bossRole, state.f]);
+    if (state.cache.has(k2)) return state.cache.get(k2);
+    const out = !p ? [] : b.kind === "max"
+      ? R.maxCounters(d.pokemon, d.moves, p, { role: state.bossRole, gmax: state.f.gmax })
+      : R.raidCounters(d.pokemon, d.moves, p, Object.assign({}, state.f, { tier: b.tier, unreleased: false }));
+    state.cache.set(k2, out);
+    return out;
   }
 
   function rows() {
@@ -138,16 +153,7 @@
     const key = JSON.stringify([state.mode, state.role, state.type, state.f]);
     if (state.cache.has(key)) return state.cache.get(key);
     let out;
-    if (state.mode === "boss") {
-      const b = state.boss, p = findMon(b.name);
-      const k2 = JSON.stringify([b, state.bossRole, state.f]);
-      if (state.cache.has(k2)) return state.cache.get(k2);
-      out = !p ? [] : b.kind === "max"
-        ? R.maxCounters(d.pokemon, d.moves, p, { role: state.bossRole, gmax: state.f.gmax })
-        : R.raidCounters(d.pokemon, d.moves, p, Object.assign({}, state.f, { tier: b.tier, unreleased: false }));
-      state.cache.set(k2, out);
-      return out;
-    } else if (state.mode === "raid") {
+    if (state.mode === "raid") {
       out = R.raidRanking(d.pokemon, d.moves, Object.assign({ type: state.type || null }, state.f));
     } else if (state.role === "attackers") {
       out = R.maxAttackers(d.pokemon, d.moves, { type: state.type || null, gmax: state.f.gmax });
@@ -165,23 +171,7 @@
       .concat(R.TYPES.map((t) => `<button class="chip tchip" data-type="${t}" style="--tc:${TYPE_COLOR[t]}" aria-pressed="${state.type === t}"><img class="ticon" src="icons/types/${t.toLowerCase()}.png" alt="" width="22" height="22">${t}</button>`))
       .join("");
     let filters;
-    const special = state.mode === "boss" || state.mode === "rocket";
-    $("#type-chips").hidden = special;
-    $("#rank-searchrow").hidden = special;
-    if (state.mode === "rocket") {
-      filters = [["all", "All"], ["leaders", "Giovanni & Leaders"], ["grunts", "Grunts"]]
-        .map(([k, l]) => `<button class="chip" data-rocket="${k}" aria-pressed="${state.rocketFilter === k}">${l}</button>`).join("");
-    } else if (state.mode === "boss") {
-      if (!state.boss) filters = "";
-      else if (state.boss.kind === "max") {
-        filters = [["attackers", "Attackers"], ["tanks", "Tanks"]]
-          .map(([k, l]) => `<button class="chip" data-brole="${k}" aria-pressed="${state.bossRole === k}">${l}</button>`).join("");
-        if (state.bossRole === "attackers") filters += `<button class="chip fchip" data-f="gmax" aria-pressed="${state.f.gmax}">${state.f.gmax ? "✓ " : ""}Gigantamax</button>`;
-      } else {
-        filters = [["shadow", "Shadow"], ["mega", "Mega"], ["legendary", "Legendary"], ["elite", "Elite TM moves"]]
-          .map(([k, l]) => `<button class="chip fchip" data-f="${k}" aria-pressed="${!!state.f[k]}">${state.f[k] ? "✓ " : ""}${l}</button>`).join("");
-      }
-    } else if (state.mode === "raid") {
+    if (state.mode === "raid") {
       filters = [["shadow", "Shadow"], ["mega", "Mega"], ["legendary", "Legendary"], ["elite", "Elite TM moves"], ["unreleased", "Unreleased"]]
         .map(([k, l]) => `<button class="chip fchip" data-f="${k}" aria-pressed="${!!state.f[k]}">${state.f[k] ? "✓ " : ""}${l}</button>`).join("");
     } else {
@@ -190,17 +180,6 @@
       if (state.role === "attackers") filters += `<button class="chip fchip" data-f="gmax" aria-pressed="${state.f.gmax}">${state.f.gmax ? "✓ " : ""}Gigantamax</button>`;
     }
     $("#rank-filters").innerHTML = filters;
-    $("#rank-filters").hidden = !filters;
-    if (special) {
-      $("#rank-sub").textContent = state.mode === "rocket" ? "Team GO Rocket lineups and counters"
-        : state.boss ? `Counters for ${state.boss.kind === "max" ? (state.boss.gmax ? "Gigantamax " : "Dynamax ") : state.boss.tier === "shadow" ? "Shadow " : ""}${state.boss.name}` : "Current bosses · tap one for counters";
-      $("#rank-foot").textContent = state.mode === "rocket"
-        ? "Lineups from Leek Duck. Counters are strong attackers of the types that hit most of the lineup super effectively (Mega Evolution can't be used against Team GO Rocket)."
-        : state.boss && state.boss.kind === "max"
-          ? "Attackers: damage of one level-3 Max Move against this boss, type effectiveness included. Tanks: bulk divided by how hard the boss's moves hit them. Level 40, perfect IVs. An estimate, not a simulation."
-          : "Ranked against this boss: its typing and Defense, and how hard its possible moves hit each attacker. Level 40, perfect IVs. An estimate, like DialgaDex's; real fights vary with the boss's moves. Bosses from Leek Duck.";
-      return;
-    }
     const sub = state.mode === "raid"
       ? `Best ${state.type ? state.type + "-type " : ""}raid attackers`
       : `Best ${state.type ? state.type + " " : ""}Max Battle ${state.role}`;
@@ -214,11 +193,54 @@
           : "Max Spirit heals based on HP, so healers are ranked by HP at level 40, perfect IVs.";
   }
 
-  function rowHTML(r) {
+  // ---------- Events tab: Bosses and Rocket ----------
+  const X = { list: $("#ev-x"), filters: $("#ev-filters") };
+  function renderXControls() {
+    for (const b of document.querySelectorAll("#view-events .evmode button")) b.setAttribute("aria-selected", String(b.dataset.x === state.xmode));
+    const on = state.xmode !== "events";
+    $("#chips").hidden = on; $("#list").hidden = on; $("#ev-foot").hidden = on;
+    X.list.hidden = !on; $("#ev-xfoot").hidden = !on;
+    let filters = "";
+    if (state.xmode === "rocket") {
+      filters = [["all", "All"], ["leaders", "Giovanni & Leaders"], ["grunts", "Grunts"]]
+        .map(([k, l]) => `<button class="chip" data-rocket="${k}" aria-pressed="${state.rocketFilter === k}">${l}</button>`).join("");
+    } else if (state.xmode === "boss" && state.boss) {
+      if (state.boss.kind === "max") {
+        filters = [["attackers", "Attackers"], ["tanks", "Tanks"]]
+          .map(([k, l]) => `<button class="chip" data-brole="${k}" aria-pressed="${state.bossRole === k}">${l}</button>`).join("");
+        if (state.bossRole === "attackers") filters += `<button class="chip fchip" data-f="gmax" aria-pressed="${state.f.gmax}">${state.f.gmax ? "✓ " : ""}Gigantamax</button>`;
+      } else {
+        filters = [["shadow", "Shadow"], ["mega", "Mega"], ["legendary", "Legendary"], ["elite", "Elite TM moves"]]
+          .map(([k, l]) => `<button class="chip fchip" data-f="${k}" aria-pressed="${!!state.f[k]}">${state.f[k] ? "✓ " : ""}${l}</button>`).join("");
+      }
+    }
+    X.filters.innerHTML = filters;
+    X.filters.hidden = !on || !filters;
+    $("#ev-xfoot").textContent = state.xmode === "rocket"
+      ? "Lineups from Leek Duck. The type beside each slot hits most of its Pokémon super effectively; suggestions are strong attackers of those types (Mega Evolution can't be used against Team GO Rocket)."
+      : state.boss && state.boss.kind === "max"
+        ? "Attackers: damage of one level-3 Max Move against this boss, type effectiveness included. Tanks: bulk divided by how hard the boss's moves hit them. Level 40, perfect IVs. An estimate, not a simulation."
+        : "Counters are ranked against the boss: its typing and Defense, and how hard its possible moves hit each attacker. Level 40, perfect IVs. An estimate, like DialgaDex's. Bosses from Leek Duck.";
+  }
+  function renderX() {
+    renderXControls();
+    if (state.xmode === "events") return;
+    if (!state.data) { X.list.innerHTML = `<p class="empty">Loading…</p>`; ensureData(); return; }
+    if (state.xmode === "rocket") return renderRocket();
+    if (!state.boss) return renderBosses();
+    return renderCounters();
+  }
+  function setX(mode) {
+    state.xmode = mode; store.set("ev.x", mode);
+    if (mode === "boss") state.boss = null;
+    renderX(); window.scrollTo(0, 0);
+  }
+
+  function rowHTML(r, mx = null) {
     const p = r.p;
     let moves, value, unit;
-    const maxMode = state.mode === "max" || (state.mode === "boss" && state.boss && state.boss.kind === "max");
-    const role = state.mode === "boss" ? state.bossRole : state.role;
+    const maxMode = mx ? mx.max : state.mode === "max";
+    const role = mx ? mx.role : state.role;
     if (!maxMode) {
       moves = `${esc(r.best.fm)}${star(r.best.fmElite)} · ${esc(r.best.cm)}${star(r.best.cmElite)}`;
       value = r.pct.toFixed(0) + "%"; unit = `${r.best.dps.toFixed(1)} DPS`;
@@ -246,9 +268,6 @@
 
   function render() {
     if (!state.data) return;
-    if (state.mode === "rocket") return renderRocket();
-    if (state.mode === "boss" && !state.boss) return renderBosses();
-    if (state.mode === "boss") return renderCounters();
     const all = rows();
     const q = state.q.trim().toLowerCase();
     const list = q ? all.filter((r) => (`${r.shadow ? "shadow " : ""}${r.gmax ? "gigantamax " : ""}${r.p.name}`).toLowerCase().includes(q)) : all;
@@ -266,7 +285,7 @@
   }
   const tierLabel = (b) => (b.kind === "max" ? (b.gmax ? "Gigantamax" : "Dynamax") + (b.when ? ` · ${b.when}` : "") : b.tier === "shadow" ? "Shadow raid" : b.tier === "mega" ? "Mega raid" : `${b.tier}-star raid`);
   function renderBosses() {
-    const box = $("#rank-list");
+    const box = X.list;
     if (!state.extras) { box.innerHTML = `<p class="empty">Loading bosses…</p>`; loadExtras(); return; }
     const groups = bossList();
     if (!groups.length) { box.innerHTML = `<p class="empty">No boss list right now. Check back after the next update.</p>`; return; }
@@ -286,11 +305,12 @@
     }).join("")).join("");
   }
   function renderCounters() {
-    const b = state.boss, p = findMon(b.name), box = $("#rank-list");
+    const b = state.boss, p = findMon(b.name), box = X.list;
     if (!p) { box.innerHTML = `<button class="back-btn" id="boss-back">‹ All bosses</button><p class="empty">No game data for ${esc(b.name)} yet.</p>`; return; }
     const mu = R.matchups(p.types);
-    const list = rows();
-    const n = Math.min(state.shown, list.length);
+    const list = bossRows();
+    const mx = { max: b.kind === "max", role: b.kind === "max" ? state.bossRole : "attackers" };
+    const n = Math.min(state.bossShown || 20, list.length);
     box.innerHTML = `<button class="back-btn" id="boss-back">‹ All bosses</button>
       <section class="boss-card">
         ${sprite(p, 56)}
@@ -300,13 +320,13 @@
           <div class="boss-weak"><span>Weak to</span> ${mu.weak.map((x) => typePill(x.type) + (x.mult > 2 ? "<b>×2</b>" : "")).join(" ") || "nothing"}</div>
         </div>
       </section>` +
-      list.slice(0, n).map(rowHTML).join("") +
-      (n < list.length ? `<button class="more-btn" id="rk-more">Show more (${list.length - n} left)</button>` : "");
+      list.slice(0, n).map((r) => rowHTML(r, mx)).join("") +
+      (n < list.length ? `<button class="more-btn" id="boss-more">Show more (${list.length - n} left)</button>` : "");
   }
   function openBoss(b) {
-    state.mode = "boss"; store.set("rk.mode", "boss");
-    state.boss = b; state.bossRole = "attackers"; state.shown = 20;
-    renderControls(); render(); window.scrollTo(0, 0);
+    state.xmode = "boss"; store.set("ev.x", "boss");
+    state.boss = b; state.bossRole = "attackers"; state.bossShown = 20;
+    renderX(); window.scrollTo(0, 0);
   }
 
   // ---------- Team GO Rocket ----------
@@ -339,7 +359,7 @@
     return { slotTypes, types, picks };
   }
   function renderRocket() {
-    const box = $("#rank-list");
+    const box = X.list;
     if (!state.extras) { box.innerHTML = `<p class="empty">Loading lineups…</p>`; loadExtras(); return; }
     let list = state.extras.rocket || [];
     if (state.rocketFilter === "leaders") list = list.filter((x) => x.role !== "grunt");
@@ -437,11 +457,10 @@
   }
 
   // ---------- events ----------
-  document.querySelector(".mode").addEventListener("click", (e) => {
+  document.querySelector("#view-rank .mode").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-mode]");
     if (!b || b.dataset.mode === state.mode) return;
     state.mode = b.dataset.mode; store.set("rk.mode", state.mode);
-    if (state.mode === "boss") state.boss = null;
     state.shown = PAGE; renderControls(); render(); window.scrollTo(0, 0);
   });
   $("#type-chips").addEventListener("click", (e) => {
@@ -455,24 +474,41 @@
     if (!b) return;
     if (b.dataset.f) { state.f[b.dataset.f] = !state.f[b.dataset.f]; store.set("rk.f", state.f); }
     if (b.dataset.role) { state.role = b.dataset.role; store.set("rk.role", state.role); }
-    if (b.dataset.brole) state.bossRole = b.dataset.brole;
-    if (b.dataset.rocket) { state.rocketFilter = b.dataset.rocket; store.set("rk.rocket", state.rocketFilter); }
     state.shown = PAGE; renderControls(); render();
   });
   $("#rank-search").addEventListener("input", (e) => { state.q = e.target.value; render(); });
   $("#rank-list").addEventListener("click", (e) => {
-    if (e.target.closest("#rk-more")) { state.shown += state.mode === "boss" ? 30 : PAGE * 2; render(); return; }
-    if (e.target.closest("#boss-back")) { state.boss = null; renderControls(); render(); window.scrollTo(0, 0); return; }
-    const bb = e.target.closest("button[data-boss]");
-    if (bb) { openBoss(JSON.parse(bb.dataset.boss)); return; }
-    const rm = e.target.closest("button[data-mon]");
-    if (rm) { const p = findMon(rm.dataset.mon); if (p) openMon(p.name, false, false); return; }
+    if (e.target.closest("#rk-more")) { state.shown += PAGE * 2; render(); return; }
     const b = e.target.closest(".rk");
     if (!b) return;
     const [name, sh, gm] = b.dataset.key.split("|");
     openMon(name, sh === "1", gm === "1");
   });
   $("#mon").addEventListener("click", (e) => { if (e.target.id === "mon") e.target.close(); });
+
+  // Events tab sections
+  document.querySelector("#view-events .evmode").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-x]");
+    if (b && b.dataset.x !== state.xmode) setX(b.dataset.x);
+  });
+  X.filters.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.f) { state.f[b.dataset.f] = !state.f[b.dataset.f]; store.set("rk.f", state.f); }
+    if (b.dataset.brole) state.bossRole = b.dataset.brole;
+    if (b.dataset.rocket) { state.rocketFilter = b.dataset.rocket; store.set("rk.rocket", state.rocketFilter); }
+    state.bossShown = 20; renderX();
+  });
+  X.list.addEventListener("click", (e) => {
+    if (e.target.closest("#boss-more")) { state.bossShown = (state.bossShown || 20) + 30; renderX(); return; }
+    if (e.target.closest("#boss-back")) { state.boss = null; renderX(); window.scrollTo(0, 0); return; }
+    const bb = e.target.closest("button[data-boss]");
+    if (bb) { openBoss(JSON.parse(bb.dataset.boss)); return; }
+    const rm = e.target.closest("button[data-mon]");
+    if (rm) { const p = findMon(rm.dataset.mon); if (p) openMon(p.name, false, false); return; }
+    const row = e.target.closest(".rk[data-key]");
+    if (row) { const [name, sh, gm] = row.dataset.key.split("|"); openMon(name, sh === "1", gm === "1"); }
+  });
 
   // Sprite missing: try the base form's picture, then initials
   document.addEventListener("error", (e) => {
@@ -486,12 +522,15 @@
   }, true);
 
   window.RankTab = {
-    openBoss(b) { showTab("rank"); Promise.resolve(ensureData()).then(() => loadExtras()).then(() => openBoss(b)); },
+    openBoss(b) { showTab("events"); Promise.resolve(ensureData()).then(() => loadExtras()).then(() => openBoss(b)); },
     openMon(name, shadow) { showTab("rank"); Promise.resolve(ensureData()).then(() => { const p = findMon(name); if (p) openMon(p.name, !!shadow, false); }); },
     showTab,
     ensure: () => Promise.resolve(ensureData()).then(() => loadExtras()).then(() => state),
     findMon: (n) => findMon(n),
   };
+
+  renderXControls();
+  if (state.xmode !== "events") { ensureData(); loadExtras(); }
 
   showTab(location.hash === "#rankings" ? "rank" : location.hash === "#battle" ? "pvp" : store.get("tab", "events"), false);
 }
