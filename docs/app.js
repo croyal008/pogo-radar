@@ -332,19 +332,20 @@
   }
   function canRemind(ev) { return reminderOptions(ev).length > 0; }
 
+  // Short note: one sentence about the event (the title already has its name). The link goes in its own "url" key
+  // (the reminder's URL field shows it as a compact leekduck.com link).
   function reminderNotes(ev) {
-    const { s, e } = timing(ev);
     const lines = [];
-    if (s) lines.push(sameDay(s, e) ? `${day(s)} · ${fmtTime.format(s)} – ${fmtTime.format(e)}` : `${day(s)}, ${fmtTime.format(s)} → ${day(e)}, ${fmtTime.format(e)}`);
-    const b = shortBonuses(ev).slice(0, 4).map((x) => x.text);
-    if (b.length) lines.push("Bonuses: " + b.join("; "));
-    if (ev.shiny && ev.shiny.debut && ev.shiny.names.length) lines.push("Shiny debut: " + ev.shiny.names.slice(0, 3).join(", "));
-    if (safeUrl(ev.link)) lines.push(ev.link);
+    let d = String(ev.summary || "").replace(/\s+/g, " ").trim();
+    const first = d.match(/^.*?[.!?](?=\s|$)/);
+    if (first) d = first[0];
+    if (d.length > 140) d = d.slice(0, 137).replace(/\s+\S*$/, "") + "…";
+    if (d) lines.push(d);
     return lines.join("\n");
   }
 
   function shortcutUrl(ev, opt) {
-    const payload = { title: opt.title, due: fmtDue.format(opt.when).replace(",  ", ", "), notes: reminderNotes(ev) };
+    const payload = { title: opt.title, due: fmtDue.format(opt.when).replace(",  ", ", "), notes: reminderNotes(ev), url: safeUrl(ev.link) ? ev.link : "" };
     return `shortcuts://run-shortcut?name=${encodeURIComponent(SHORTCUT)}&input=text&text=${encodeURIComponent(JSON.stringify(payload))}`;
   }
 
