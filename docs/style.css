@@ -102,10 +102,12 @@ main { padding: 6px 12px 24px; max-width: 720px; margin: 0 auto; }
 .card-top { display: flex; gap: 12px; align-items: flex-start; padding-right: 40px; }
 .remind {
   position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border-radius: 50%;
-  border: 0; background: color-mix(in srgb, var(--cat) 12%, var(--soft)); color: var(--cat);
+  border: 0; background: none; color: #9ca3af;
   display: grid; place-items: center; cursor: pointer;
 }
 .remind:active { transform: scale(.94); }
+.remind:hover { color: #6b7280; }
+@media (prefers-color-scheme: dark) { .remind { color: #b6bcc6; } .remind:hover { color: #e5e7eb; } }
 .thumb {
   width: 64px; height: 64px; border-radius: 12px; flex: none; object-fit: cover;
   background: color-mix(in srgb, var(--cat) 16%, var(--soft));
