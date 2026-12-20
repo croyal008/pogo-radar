@@ -537,6 +537,7 @@
         ${sets.length ? `<table class="sets"><thead><tr><th>Moveset</th><th>DPS</th><th>%</th></tr></thead><tbody>${sets.map((s) => `<tr><td>${esc(s.fm)}${star(s.fmElite)} · ${esc(s.cm)}${star(s.cmElite)}</td><td>${s.dps.toFixed(1)}</td><td>${((s.rating / best) * 100).toFixed(0)}%</td></tr>`).join("")}</tbody></table>` : ""}
       </section>
       ${maxHTML}
+      <section class="ms" id="mon-pvp" hidden></section>
       <section class="ms"><h4>Weak to</h4><div class="mus">${mu.weak.map((x) => `<span class="mu">${typePill(x.type)}<b>${multTxt(x.mult)}</b></span>`).join("") || "Nothing"}</div>
         <h4>Resists</h4><div class="mus">${mu.resist.map((x) => `<span class="mu">${typePill(x.type)}<b>${multTxt(x.mult)}</b></span>`).join("") || "Nothing"}</div></section>
       <section class="ms"><h4>Fast moves</h4><div class="mvs">${moveList(p.fm, false, "fast")}${moveList(p.efm || [], true, "fast")}</div>
@@ -544,7 +545,33 @@
     const dlg = $("#mon");
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
     $("#mon-body").scrollTop = 0;
+    fillPvp(p.name, shadow);
   }
+
+  // Battle League: PvPoke rank in each league for this Pokémon and what it evolves into
+  function fillPvp(name, shadow) {
+    if (!window.PvPTab || !window.PvPTab.familyRanks) return;
+    window.PvPTab.familyRanks(name, shadow).then((rows) => {
+      const box = $("#mon-pvp");
+      if (!box || $("#mon-name").textContent !== `${shadow ? "Shadow " : ""}${name}`) return;
+      rows = rows.filter((r) => !r.evolved || Object.values(r.ranks).some(Boolean));
+      if (!rows.length || !rows.some((r) => Object.values(r.ranks).some(Boolean))) return;
+      const LGS = [["great", "Great"], ["ultra", "Ultra"], ["master", "Master"]];
+      box.innerHTML = `<h4>Battle League <small class="pv-src">PvPoke rank</small></h4>
+        <div class="mpv">
+          <div class="mpv-h"><span></span>${LGS.map(([k, l]) => `<span><img class="emb" src="icons/leagues/${k}.png" alt="">${l}</span>`).join("")}</div>
+          ${rows.map((r) => `<button class="mpv-r" data-ivid="${esc(r.id)}"><span class="mpv-n">${r.evolved ? `<i>→</i> ` : ""}${r.shadow ? "Shadow " : ""}${esc(r.name)}</span>${LGS.map(([k]) => `<b class="mpv-${k}">${r.ranks[k] ? "#" + r.ranks[k].rank : "–"}</b>`).join("")}</button>`).join("")}
+        </div>
+        <p class="mxnote">Tap a row to check your IVs for it in Battle League.</p>`;
+      box.hidden = false;
+    });
+  }
+  $("#mon-body").addEventListener("click", (e) => {
+    const r = e.target.closest("button[data-ivid]");
+    if (!r) return;
+    $("#mon").close();
+    window.PvPTab.openMon(r.dataset.ivid);
+  });
 
   // ---------- events ----------
   document.querySelector("#view-rank .mode").addEventListener("click", (e) => {

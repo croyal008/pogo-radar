@@ -319,7 +319,29 @@
     if (e.target.id === "pvp-buddy") { state.buddy = e.target.checked; store.set("buddy", state.buddy); refreshLeagues(); }
   });
 
+  // PvPoke ranks for a Pokémon (by our raid-data name) and everything it evolves into
+  function idFor(name, shadow) {
+    const m = name.match(/^(Alolan|Galarian|Hisuian|Paldean) (.+)$/);
+    const n = m ? `${m[2]} (${m[1]})` : name;
+    const ok = (p) => !!p.sh === !!shadow;
+    const hit = state.d.pokemon.find((p) => ok(p) && plainName(p) === n) || state.d.pokemon.find((p) => ok(p) && plainName(p).startsWith(n + " ("));
+    return hit ? hit.id : null;
+  }
+  function familyRanks(name, shadow) {
+    const id = idFor(name, shadow) || (shadow ? idFor(name, false) : null);
+    const p = id && state.byId.get(id);
+    if (!p) return [];
+    return [p].concat(evolutions(p)).map((q) => ({
+      id: q.id,
+      name: plainName(q),
+      shadow: !!q.sh,
+      evolved: q !== p,
+      ranks: Object.fromEntries(LG.map((lg) => [lg, state.rank[lg].get(q.id) || null])),
+    }));
+  }
+
   window.PvPTab = {
+    familyRanks: (name, shadow) => Promise.resolve(ensure()).then(() => familyRanks(name, shadow)),
     show: ensure,
     ensure: () => Promise.resolve(ensure()).then(() => state),
     openMon(id) {
