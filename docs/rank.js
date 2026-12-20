@@ -94,6 +94,10 @@
     return { dps, tdo, rating: Math.pow(dps * dps * dps * tdo, 0.25) };
   }
 
+  // Charged moves that power the user up in raids for the rest of the fight (Game Master
+  // "attackDefenseBonus" for COMBAT_TYPE_RAID): treated as on for the whole battle.
+  const RAID_BONUS = { "Behemoth Blade": { atk: 1.1 }, "Behemoth Bash": { def: 1.1 } };
+
   // Best movesets for one Pokémon (optionally only moves of one type)
   function movesets(p, moves, { shadow = false, elite = true, type = null, level = 40, ctx = null } = {}) {
     const st = stats(p, { level, shadow });
@@ -107,7 +111,9 @@
       for (const c of cms) {
         const cm = moves.charged[c];
         if (!cm || !cm.dur || (type && cm.type !== type)) continue;
-        const r = moveset(p, st, fm, cm, extra, ctx);
+        const bonus = RAID_BONUS[c];
+        const st2 = bonus ? { atk: st.atk * (bonus.atk || 1), def: st.def * (bonus.def || 1), hp: st.hp } : st;
+        const r = moveset(p, st2, fm, cm, extra, ctx);
         if (!(r.rating > 0) || !isFinite(r.rating)) continue;
         out.push(Object.assign(r, { fm: f, cm: c, fmElite: !p.fm.includes(f), cmElite: !p.cm.includes(c), fmType: fm.type, cmType: cm.type }));
       }
