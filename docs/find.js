@@ -21,9 +21,12 @@
     const [a, b] = await Promise.all([window.RankTab.ensure(), window.PvPTab.ensure()]);
     rk = a; pv = b; events = a.events || [];
     if (!ranks) {
-      const raid = R.raidRanking(rk.data.pokemon, rk.data.moves, { shadow: false, mega: true, legendary: true, elite: true, unreleased: false });
+      // Same list the Pokémon card ranks against (everything counted), so the numbers match
+      const raid = R.raidRanking(rk.data.pokemon, rk.data.moves, { shadow: true, mega: true, legendary: true, elite: true, unreleased: true });
       const max = R.maxAttackers(rk.data.pokemon, rk.data.moves, { gmax: true });
-      ranks = { raid: new Map(raid.map((r) => [r.p, r])), raidN: raid.length, max };
+      const byMon = new Map();
+      for (const r of raid) if (!r.shadow && !byMon.has(r.p)) byMon.set(r.p, r);
+      ranks = { raid: byMon, raidN: raid.length, max };
     }
   }
 

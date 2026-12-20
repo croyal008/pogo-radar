@@ -103,7 +103,7 @@
   function findMon(name) {
     if (!state.byName || !name) return null;
     const n = name.replace(/\s+/g, " ").trim();
-    return state.byName.get(n) || state.byName.get(n.replace(/^(Mega|Shadow|Dynamax|Gigantamax) /, "")) ||
+    return state.byName.get(n) || state.byName.get(n.replace(/^(Mega|Shadow|Dynamax|Gigantamax|Clone) /, "")) ||
       state.data.pokemon.find((p) => p.name.startsWith(n + " (")) || state.byName.get(n.replace(/ \((Male|Female|Normal)\)$/, "")) || null;
   }
 
@@ -331,9 +331,11 @@
   }
 
   // ---------- Bosses ----------
-  function monSprite(name, size = 44) {
+  function monSprite(name, size = 44, img = "") {
     const p = findMon(name);
-    return p ? sprite(p, size) : `<span class="rk-fb">${esc(name.slice(0, 2))}</span>`;
+    if (p) return sprite(p, size);
+    if (/^https:\/\//.test(img)) return `<img class="rk-img" src="${esc(img)}" alt="" width="${size}" height="${size}" loading="lazy" referrerpolicy="no-referrer" data-base="${esc(img)}" data-fb="${esc(name.slice(0, 2))}">`;
+    return `<span class="rk-fb">${esc(name.slice(0, 2))}</span>`;
   }
   const tierLabel = (b) => (b.kind === "max" ? (b.gmax ? "Gigantamax" : "Dynamax") + (b.when ? ` · ${b.when}` : "") : b.tier === "shadow" ? "Shadow raid" : b.tier === "mega" ? "Mega raid" : `${b.tier}-star raid`);
   function renderBosses() {
@@ -346,7 +348,7 @@
       const key = JSON.stringify({ name: b.name, kind: b.kind, tier: b.tier, gmax: !!b.gmax });
       return `<button class="rk boss" data-boss="${esc(key)}">
         <span class="rk-n">${b.shiny ? `<span class="shiny-dot" title="Can be Shiny">✦</span>` : ""}</span>
-        ${monSprite(b.name)}
+        ${monSprite(b.name, 44, b.img)}
         <span class="rk-main">
           <span class="rk-name">${b.tier === "shadow" ? "Shadow " : ""}${b.gmax ? "Gigantamax " : ""}${esc(b.name)}</span>
           <span>${p ? p.types.map(typePill).join(" ") : ""}</span>
@@ -602,7 +604,7 @@
   document.addEventListener("error", (e) => {
     const img = e.target;
     if (!(img instanceof HTMLImageElement) || !img.dataset.base) return;
-    if (img.src !== img.dataset.base) { img.src = img.dataset.base; return; }
+    if (!img.dataset.tried && img.src !== new URL(img.dataset.base, location.href).href) { img.dataset.tried = "1"; img.src = img.dataset.base; return; }
     const s = document.createElement("span");
     s.className = "rk-fb";
     s.textContent = img.dataset.fb || "?";

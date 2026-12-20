@@ -565,3 +565,11 @@ h1 .hic { width: 0.95em; height: 0.95em; color: var(--accent); flex: none; }
 .rw-mon { cursor: pointer; }
 .rw-img { width: 26px; height: 26px; object-fit: contain; }
 .rw .rk-fb { width: 26px; height: 26px; font-size: 0.7em; }
+
+/* Final pass: dark-mode contrast and small fixes */
+@media (prefers-color-scheme: dark) {
+  .mode button[aria-selected="true"] { background: #2e3b55; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+  .g-low { color: #fca5a5; background: color-mix(in srgb, #dc2626 28%, var(--soft)); }
+  .g-good { color: #86efac; background: color-mix(in srgb, #16a34a 28%, var(--soft)); }
+}
+.ropt-l { flex: 1; min-width: 0; }
