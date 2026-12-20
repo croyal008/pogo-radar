@@ -19,6 +19,7 @@
   const LG = ["great", "ultra", "master"];
   const PAGE = 50;
   const SHORT = { great: "Great", ultra: "Ultra", master: "Master" };
+  const badge = (lg) => `<img class="emb" src="icons/leagues/${lg}.png" alt="">`;
 
   const state = {
     d: null, byId: null, rank: {},
@@ -112,7 +113,7 @@
   function pvRanks(p, tag) {
     return `<${tag} class="pvr" aria-label="PvPoke ranks"><${tag} class="pvr-h">PvPoke</${tag}>${LG.map((lg) => {
       const r = state.rank[lg].get(p.id);
-      return `<${tag} class="pvr-${lg}"><span>${SHORT[lg]}</span><b>${r ? "#" + r.rank : "–"}</b></${tag}>`;
+      return `<${tag} class="pvr-${lg}"><span>${badge(lg)}${SHORT[lg]}</span><b>${r ? "#" + r.rank : "–"}</b></${tag}>`;
     }).join("")}</${tag}>`;
   }
   function rowHTML({ p, r }) {
@@ -155,13 +156,13 @@
       ? `<div class="lg-pv"><span class="pv-tag">PvPoke moveset</span><div class="rk-moves">${movesHTML(p, pv.moves)}</div></div>`
       : "";
     if (r.tooHigh) {
-      return `<section class="lg lg-${lg}" id="lg-${lg}"><h3>${name}</h3><p class="lg-note">Too strong: over ${fmt(P.LEAGUES[lg].cap)} CP even at level 1.</p>${pvHTML}</section>`;
+      return `<section class="lg lg-${lg}" id="lg-${lg}"><h3>${badge(lg)}${name}</h3><p class="lg-note">Too strong: over ${fmt(P.LEAGUES[lg].cap)} CP even at level 1.</p>${pvHTML}</section>`;
     }
     const g = grade(r.rank, r.total);
     const t = r.top;
     return `<section class="lg lg-${lg}" id="lg-${lg}">
       <div class="lg-head">
-        <h3>${name}</h3>
+        <h3>${badge(lg)}${name}</h3>
         <span class="grade ${g.cls}">${g.label}</span>
       </div>
       <div class="lg-rank">
@@ -181,9 +182,9 @@
   function recapHTML(p) {
     return LG.map((lg) => {
       const r = P.check(p.id, p.s, state.iv, lg, state.d.cpm, { buddy: state.buddy, floor: state.floor });
-      if (r.tooHigh) return `<a class="rc rc-${lg}" href="#lg-${lg}"><span>${SHORT[lg]}</span><b>–</b><small>Too strong</small></a>`;
+      if (r.tooHigh) return `<a class="rc rc-${lg}" href="#lg-${lg}"><span>${badge(lg)}${SHORT[lg]}</span><b>–</b><small>Too strong</small></a>`;
       const g = grade(r.rank, r.total);
-      return `<a class="rc rc-${lg} ${g.cls}" href="#lg-${lg}"><span>${SHORT[lg]}</span><b>${r.rank == null ? "–" : "#" + fmt(r.rank)}</b><small>${r.pct.toFixed(1)}% of #1</small><small>${fmt(r.me.cp)} CP</small></a>`;
+      return `<a class="rc rc-${lg} ${g.cls}" href="#lg-${lg}"><span>${badge(lg)}${SHORT[lg]}</span><b>${r.rank == null ? "–" : "#" + fmt(r.rank)}</b><small>${r.pct.toFixed(1)}% of #1</small><small>${fmt(r.me.cp)} CP</small></a>`;
     }).join("");
   }
   // Same IVs after evolving: IV rank per league, with PvPoke's rank where it's ranked

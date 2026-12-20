@@ -14,6 +14,24 @@
   ];
   const DEFAULT_HIDDEN = ["battle", "season"];
   // Which bonuses matter most, for the short list on each card
+  const BONUS_ICONS = {
+    spark: "M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z",
+    star: "M12 3l2.6 5.6 6.1.6-4.6 4.1 1.3 6L12 16.3 6.6 19.3l1.3-6L3.3 9.2l6.1-.6z",
+    candy: "M8 8a5.7 5.7 0 0 1 8 8 5.7 5.7 0 0 1-8-8zM3 5l3 1 2 2-2 2-2-1zm18 14l-3-1-2-2 2-2 2 1z",
+    egg: "M12 2c3.5 0 7 6 7 11a7 7 0 0 1-14 0c0-5 3.5-11 7-11z",
+    raid: "M12 2l3 6 6 1-4.5 4.5L18 20l-6-3-6 3 1.5-6.5L3 9l6-1z",
+    trade: "M7 4l-4 4 4 4V9h10V7H7zm10 8v3H7v2h10v3l4-4z",
+    leaf: "M20 3S9 3 6 9c-2 4 0 8 0 8L3 20l1.4 1.4 3-3s4 2 8 0c6-3 4.6-15.4 4.6-15.4zM8 16c1-4 4-7 8-9-3 3-5 5-8 9z",
+    flame: "M12 2s6 5 6 11a6 6 0 0 1-12 0c0-3 2-5 2-5s0 3 2 4c0-5 2-10 2-10z",
+    max: "M12 2l2 7h7l-5.5 4 2 7L12 16l-5.5 4 2-7L3 9h7z",
+    heart: "M12 21l-1.5-1.3C5 15 2 12 2 8.5A4.5 4.5 0 0 1 6.5 4 5 5 0 0 1 12 6.5 5 5 0 0 1 17.5 4 4.5 4.5 0 0 1 22 8.5c0 3.5-3 6.5-8.5 11.2z",
+    search: "M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z",
+  };
+  const BONUS_KIND = { stardust: ["spark", "#a855f7"], xp: ["star", "#16a34a"], candy: ["candy", "#ec4899"], xl: ["candy", "#db2777"], egg: ["egg", "#f59e0b"], raid: ["raid", "#dc2626"], trade: ["trade", "#0891b2"], spawn: ["leaf", "#10b981"], incense: ["flame", "#ec4899"], lure: ["flame", "#ec4899"], shiny: ["spark", "#eab308"], max: ["max", "#d946ef"], buddy: ["heart", "#f43f5e"], research: ["search", "#2563eb"] };
+  function bonusIcon(kind) {
+    const [ic, col] = BONUS_KIND[kind] || ["spark", "#64748b"];
+    return `<svg class="bic" viewBox="0 0 24 24" aria-hidden="true" style="color:${col}"><path fill="currentColor" d="${BONUS_ICONS[ic]}"/></svg>`;
+  }
   const BONUS_ORDER = ["stardust", "xp", "candy", "xl", "shiny", "egg", "spawn", "trade", "raid", "incense", "lure", "max", "buddy", "research", "other"];
 
   const $ = (s, el = document) => el.querySelector(s);
@@ -182,7 +200,7 @@
     const mons = headlineMons(ev);
     const MAXB = ev.category === "pass" ? 2 : 4, MAXM = 9;
     const bonusRow = bonuses.length
-      ? `<div class="bonuses">${bonuses.slice(0, MAXB).map((b) => `<span class="bonus"><span class="k k-${esc(b.kind)}"></span>${esc(shortText(b.text))}</span>`).join("")}${bonuses.length > MAXB ? `<span class="more">+${bonuses.length - MAXB} more</span>` : ""}</div>`
+      ? `<div class="bonuses">${bonuses.slice(0, MAXB).map((b) => `<span class="bonus">${bonusIcon(b.kind)}${esc(shortText(b.text))}</span>`).join("")}${bonuses.length > MAXB ? `<span class="more">+${bonuses.length - MAXB} more</span>` : ""}</div>`
       : "";
     const monRow = mons.length
       ? `<div class="mons">${mons.slice(0, MAXM).map(monHTML).join("")}${mons.length > MAXM ? `<span class="more">+${mons.length - MAXM}</span>` : ""}</div>`
@@ -403,7 +421,7 @@
     return `<section class="nowbox" aria-label="Right now">
       ${today.length ? `<div class="now-row"><span class="now-k">Today</span><div class="now-v">${today.map((ev) => `<button class="now-ev" data-jump="${esc(ev.id)}"><b>${esc(ev.name)}</b> <span>${esc(timeRange(ev))}</span></button>`).join("")}</div></div>` : ""}
       ${bosses.length ? `<div class="now-row"><span class="now-k">Raids</span><div class="now-v now-chips">${bosses.map((b) => `<button class="now-boss" data-boss="${esc(JSON.stringify(b))}">${b.tier === "shadow" ? "Shadow " : ""}${esc(b.name)} <span class="chev-r">›</span></button>`).join("")}</div></div>` : ""}
-      ${bonuses.length ? `<div class="now-row"><span class="now-k">Bonuses</span><div class="now-v now-chips">${bonuses.map((b) => `<span class="bonus"><span class="k k-${esc(b.kind)}"></span>${esc(shortText(b.text))}</span>`).join("")}</div></div>` : ""}
+      ${bonuses.length ? `<div class="now-row"><span class="now-k">Bonuses</span><div class="now-v now-chips">${bonuses.map((b) => `<span class="bonus">${bonusIcon(b.kind)}${esc(shortText(b.text))}</span>`).join("")}</div></div>` : ""}
     </section>`;
   }
 

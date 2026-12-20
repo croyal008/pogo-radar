@@ -21,7 +21,7 @@
   <header class="top">
     <div class="top-row">
       <div>
-        <h1>Events</h1>
+        <h1><svg class="hic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2zm-2 7v10h14V9zm2 2h4v4H7z"/></svg>Events</h1>
         <p id="updated" class="updated">Loading…</p>
       </div>
       <button id="open-settings" class="icon-btn" aria-label="Settings">
@@ -29,9 +29,9 @@
       </button>
     </div>
     <div class="seg mode evmode" role="tablist" aria-label="Section">
-      <button role="tab" data-x="events" aria-selected="true">Events</button>
-      <button role="tab" data-x="boss" aria-selected="false">Bosses</button>
-      <button role="tab" data-x="rocket" aria-selected="false">Rocket</button>
+      <button role="tab" data-x="events" aria-selected="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2zm-2 7v10h14V9z"/></svg>Events</button>
+      <button role="tab" data-x="boss" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.9 6.3L22 9.2l-5.2 4.8L18.2 21 12 17.6 5.8 21l1.4-7L2 9.2l7.1-.9z"/></svg>Bosses</button>
+      <button role="tab" data-x="rocket" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3h9a5 5 0 0 1 1.6 9.7L19 21h-3.3l-3.1-8H8v8H5zm3 3v4h6a2 2 0 0 0 0-4z"/></svg>Rocket</button>
     </div>
     <nav id="chips" class="chips" aria-label="Event types"></nav>
     <nav id="ev-filters" class="chips filters" aria-label="Filters" hidden></nav>
@@ -51,7 +51,7 @@
     <header class="top">
       <div class="top-row">
         <div>
-          <h1>Rankings</h1>
+          <h1><svg class="hic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 13h4v8H4zm6-6h4v14h-4zm6 3h4v11h-4z"/></svg>Rankings</h1>
           <p id="rank-sub" class="updated">Best raid attackers</p>
         </div>
       </div>
@@ -76,14 +76,14 @@
     <header class="top">
       <div class="top-row">
         <div>
-          <h1>Battle League</h1>
+          <h1><svg class="hic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm7.9 11h-4.1a4 4 0 0 1-7.6 0H4.1a8 8 0 0 0 15.8 0zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0-6a8 8 0 0 0-7.9 7h4.1a4 4 0 0 1 7.6 0h4.1A8 8 0 0 0 12 4z"/></svg>Battle League</h1>
           <p id="pvp-sub" class="updated">PvPoke rankings · tap a Pokémon to check its IVs</p>
         </div>
       </div>
       <div class="seg mode league" role="tablist" aria-label="League">
-        <button role="tab" data-league="great" aria-selected="true">Great</button>
-        <button role="tab" data-league="ultra" aria-selected="false">Ultra</button>
-        <button role="tab" data-league="master" aria-selected="false">Master</button>
+        <button role="tab" data-league="great" aria-selected="true"><img class="emb" src="icons/leagues/great.png" alt="">Great</button>
+        <button role="tab" data-league="ultra" aria-selected="false"><img class="emb" src="icons/leagues/ultra.png" alt="">Ultra</button>
+        <button role="tab" data-league="master" aria-selected="false"><img class="emb" src="icons/leagues/master.png" alt="">Master</button>
       </div>
       <div class="searchrow">
         <input id="pvp-search" type="search" placeholder="Search Pokémon to check IVs" autocomplete="off" aria-label="Search Pokémon">
@@ -119,7 +119,7 @@
   <dialog id="find" class="sheet mon-sheet find-sheet">
     <form method="dialog">
       <div class="sheet-head">
-        <h2>Search</h2>
+        <h2><svg class="hic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg>Search</h2>
         <button class="done" value="done">Done</button>
       </div>
       <input id="find-q" type="search" placeholder="Any Pokémon: events, raids, Battle League" autocomplete="off" aria-label="Search Pokémon">
