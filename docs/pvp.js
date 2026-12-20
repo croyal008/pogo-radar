@@ -29,7 +29,7 @@
     mon: store.get("mon", null),          // speciesId being checked, or null for the list
     iv: store.get("iv", [15, 15, 15]),
     buddy: store.get("buddy", false),
-    floor: store.get("floor", 0),
+    floor: 0,
   };
 
   // ---------- data ----------
@@ -226,9 +226,6 @@
         <div class="recap" id="pvp-recap">${recapHTML(p)}</div>
         <div class="ivc-opts">
           <label class="opt"><input type="checkbox" id="pvp-buddy" ${state.buddy ? "checked" : ""}> Best Buddy (level 51)</label>
-          <label class="opt">IV floor
-            <select id="pvp-floor">${FLOORS.map(([v, l]) => `<option value="${v}" ${state.floor === v ? "selected" : ""}>${l}${v ? ` (${v}+)` : ""}</option>`).join("")}</select>
-          </label>
         </div>
         <div id="pvp-evo">${evoHTML(p)}</div>
       </section>
@@ -319,7 +316,6 @@
   });
   main.addEventListener("change", (e) => {
     if (e.target.id === "pvp-buddy") { state.buddy = e.target.checked; store.set("buddy", state.buddy); refreshLeagues(); }
-    if (e.target.id === "pvp-floor") { state.floor = +e.target.value; store.set("floor", state.floor); refreshLeagues(); }
   });
 
   window.PvPTab = {
