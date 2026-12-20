@@ -250,7 +250,7 @@
 
   // ---------- Events tab: Eggs and Research ----------
   const EGG_COLORS = { 1: "#f5a3c7", 2: "#7bc96f", 5: "#f2a23a", 7: "#e6c229", 10: "#9b6bd6", 12: "#d9443f" };
-  const ldImg = (src, alt, cls) => (/^https:\/\//.test(src || "") ? `<img class="${cls}" src="${esc(src)}" alt="${esc(alt)}" loading="lazy">` : `<span class="rk-fb">${esc((alt || "?").slice(0, 2))}</span>`);
+  const ldImg = (src, alt, cls) => (/^https:\/\//.test(src || "") ? `<img class="${cls}" src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-base="${esc(src)}" data-fb="${esc((alt || "?").slice(0, 2))}">` : `<span class="rk-fb">${esc((alt || "?").slice(0, 2))}</span>`);
   const qMatch = (s) => !state.xq || s.toLowerCase().includes(state.xq);
   function renderEggs() {
     const box = X.list;
