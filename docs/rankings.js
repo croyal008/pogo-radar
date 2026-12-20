@@ -386,6 +386,32 @@
     }
     return raidCache.get(type);
   }
+  // Every Max Move this Pokémon can use: Max Attack in each of its fast move types (damage at
+  // level 3 vs a typical boss), its G-Max Move, plus Max Guard and Max Spirit.
+  function maxMovesHTML(p, d) {
+    const st = R.stats(p, { level: 40 });
+    const byType = new Map();
+    for (const n of p.fm.concat(p.efm || [])) {
+      const fm = d.moves.fast[n];
+      if (!fm || !fm.dur) continue;
+      const elite = !p.fm.includes(n);
+      const cur = byType.get(fm.type);
+      if (!cur) byType.set(fm.type, { via: [n + (elite ? "★" : "")] });
+      else cur.via.push(n + (elite ? "★" : ""));
+    }
+    const dmg = (power, type) => Math.floor(0.5 * power * (st.atk / 180) * (p.types.includes(type) ? 1.2 : 1)) + 1;
+    const rows = [];
+    if (p.dmax) {
+      for (const [type, x] of [...byType].sort((a, b) => dmg(350, b[0]) - dmg(350, a[0]))) {
+        rows.push(`<div class="mxr">${typePill(type)}<b>Max ${esc(R.maxMoveName(type))}</b><span class="mxd">${dmg(350, type)} dmg</span><small>via ${x.via.map(esc).join(", ")}</small></div>`);
+      }
+    }
+    if (p.gmax) rows.push(`<div class="mxr">${typePill(p.gmax.type)}<b>${esc(p.gmax.move)}</b><span class="mxd">${dmg(450, p.gmax.type)} dmg</span><small>Gigantamax only · replaces its ${esc(p.gmax.type)} Max Attack</small></div>`);
+    rows.push(`<div class="mxr"><span class="tp" style="--tc:#64748b">Guard</span><b>Max Guard</b><span class="mxd"></span><small>Shields your team from the boss’s attacks</small></div>`);
+    rows.push(`<div class="mxr"><span class="tp" style="--tc:#16a34a">Spirit</span><b>Max Spirit</b><span class="mxd"></span><small>Heals your team</small></div>`);
+    return rows.join("") + `<p class="mxnote">Damage at Max Move level 3, level 40 perfect IVs, against a typical boss. ★ = Elite TM fast move.</p>`;
+  }
+
   function openMon(name, shadow, gmax) {
     const d = state.data;
     const p = d.pokemon.find((x) => x.name === name);
@@ -416,7 +442,8 @@
       maxHTML = `<section class="ms"><h4>Max Battles</h4>
         <div class="kv">${mine.map((r) => `<div><span>${r.gmax ? "Gigantamax attacker" : "Dynamax attacker"}</span><b>#${r.rank}</b><em>${typePill(r.best.type)} ${esc(r.best.move)} · ${r.best.dmg} dmg</em></div>`).join("")}
         ${tank ? `<div><span>Tank</span><b>#${tank.rank}</b><em>bulk ${Math.round(tank.score)}</em></div>` : ""}
-        ${heal ? `<div><span>Healer</span><b>#${heal.rank}</b><em>${heal.best.hp} HP</em></div>` : ""}</div></section>`;
+        ${heal ? `<div><span>Healer</span><b>#${heal.rank}</b><em>${heal.best.hp} HP</em></div>` : ""}</div>
+        <h4>Max Moves</h4><div class="maxmv">${maxMovesHTML(p, d)}</div></section>`;
     }
 
     const mu = R.matchups(p.types);
