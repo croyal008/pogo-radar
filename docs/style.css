@@ -485,3 +485,11 @@ body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 /* Search opens from the top so the keyboard doesn't cover results */
 .find-sheet { inset: 0 0 auto 0; border-radius: 0 0 18px 18px; height: 92vh; max-height: 92vh; }
 .find-sheet form { padding-top: calc(14px + env(safe-area-inset-top)); height: 100%; box-sizing: border-box; }
+
+/* No double-tap zoom or accidental text selection when tapping around */
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+button, a, label, .chip, .card-main, .tabbar, .seg, .rk, .rc, .evo-r, .now-ev, .now-boss, .rmon, .fev {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.top, .group-h, .when, .bonuses, .rk-name, .rk-moves, .lg-rank, .lg-grid, .recap, .pvr, .rslot, .quote, .boss-card { -webkit-user-select: none; user-select: none; }
+input, textarea, select { -webkit-user-select: text; user-select: text; }
