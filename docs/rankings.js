@@ -221,7 +221,7 @@
     $("#ev-xsearch").hidden = !searchable;
     if (searchable) $("#ev-xq").placeholder = state.xmode === "eggs" ? "Find a Pokémon" : "Find a task or reward";
     $("#ev-xfoot").textContent = state.xmode === "eggs"
-      ? "Egg hatches from Leek Duck for the current season. Egg dots show how often each one hatches: more dots, more common. ✦ = can be Shiny."
+      ? "Egg hatches from Leek Duck for the current season. Egg dots show how rare each hatch is: more dots, rarer. ✦ = can be Shiny."
       : state.xmode === "research"
       ? "Field Research tasks and rewards from Leek Duck. Tap a Pokémon to see how it ranks. ✦ = can be Shiny."
       : state.xmode === "rocket"
