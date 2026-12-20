@@ -274,7 +274,7 @@
     const box = $("#rank-list");
     if (!list.length) { box.innerHTML = `<p class="empty">${q ? "No Pokémon match that search here." : "Nothing to rank with these filters."}</p>`; return; }
     const n = q ? list.length : Math.min(state.shown, list.length);
-    box.innerHTML = list.slice(0, n).map(rowHTML).join("") +
+    box.innerHTML = list.slice(0, n).map((r) => rowHTML(r)).join("") +
       (n < list.length ? `<button class="more-btn" id="rk-more">Show more (${list.length - n} left)</button>` : "");
   }
 
